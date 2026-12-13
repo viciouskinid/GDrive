@@ -71,6 +71,12 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
 .sw{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid var(--bd)}.sw[aria-pressed=true]{outline:3px solid var(--tx);outline-offset:1px}
 .cbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}.cbg label{display:grid;gap:3px;font-size:.9em}.cbg input[type=color]{width:100%;height:34px;padding:2px}
 .warnm{color:var(--warn)}
+#ed{width:min(1000px,96vw);height:min(760px,92dvh)}#ed[open]{display:flex;flex-direction:column}
+.edh{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd);flex-wrap:wrap}.edh b{word-break:break-all}
+#edta{flex:1;min-height:0;border:0;resize:none;padding:12px 14px;background:var(--bg);color:var(--tx);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;outline:0}
+#edta:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.edf{display:flex;gap:12px;padding:6px 14px;border-top:1px solid var(--bd);font-size:.85em;color:var(--mut)}
+@media(max-width:700px){#ed{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}}
 @media(max-width:900px){#props{position:absolute;right:0;top:0;bottom:0;width:100%;z-index:20}#props.closed{width:0}#props>*{min-width:0}#hp{display:none}}
 @media(max-width:700px){body{padding-bottom:56px}
  #rail{position:fixed;left:0;right:0;bottom:0;width:auto;height:56px;flex-direction:row;justify-content:space-around;padding:0;border-right:0;border-top:1px solid var(--bd);z-index:30}#rail .grow{display:none}#rail button[aria-current=true]::before{left:10px;right:10px;top:-1px;bottom:auto;width:auto;height:3px}
@@ -100,6 +106,9 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
 <footer id="sb"><span id="st-pool"></span><span id="st-vault" class="chip"></span><progress id="st-prog" max="1" hidden></progress><span class="grow"></span>
  <button id="st-x" class="st-x" title="Show transfers">⇅ Transfers</button><span id="build" class="st-x" title="Build date and time (local)"></span></footer>
 <div id="drop" hidden>Drop to upload</div><div id="toast" role="status" hidden></div><dialog id="dlg"></dialog>
+<dialog id="ed" aria-labelledby="edt"><header class="edh"><b id="edt"></b><span class="chip" id="edl"></span><span class="grow"></span>
+ <button id="ed-pp" class="p" title="Pretty print (Ctrl+Shift+F)">Pretty print</button><button id="ed-save" title="Save (Ctrl+S)">Save</button><button id="ed-x" aria-label="Close editor">×</button></header>
+ <textarea id="edta" spellcheck="false" aria-label="File contents"></textarea><footer class="edf"><span id="ed-pos"></span><span class="grow"></span><span id="ed-dirty"></span></footer></dialog>
 <dialog id="settings" aria-labelledby="stitle">
  <header class="sh2"><h2 id="stitle">Settings</h2>
   <div class="ss"><input id="sq" type="text" role="combobox" autocomplete="off" aria-label="Search settings" aria-controls="sres" aria-expanded="false" aria-autocomplete="list" placeholder="Search settings"><button type="button" id="sclr" aria-label="Clear search" hidden>×</button></div>
@@ -110,7 +119,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
 <script>
 /* BUILD STAMP: on EVERY code change set BUILD_STAMP to the current local time (YYYY-MM-DD HH:MM:SS).
    If no clock is available set BUILD_STAMP = 'unknown' and increment BUILD_VERSION; with a clock set BUILD_VERSION = null. */
-const BUILD_STAMP   = '2026-12-12 21:46:41'; // BUILD_STAMP
+const BUILD_STAMP   = '2026-12-13 19:46:10'; // BUILD_STAMP
 const BUILD_VERSION = null;                  // BUILD_VERSION
 const BUILD_NOTE    = 'AI had no clock access — version bumped.';
 </script>
@@ -119,7 +128,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-const P=Object.assign({theme:'classic-light',mode:'system',accent:null,density:'comfortable',radius:'rounded',font:'default',motion:'system',encDefault:false,confirmDel:true,showAcct:true,side:320,prop:380,bot:240,sideOpen:true,propOpen:false,botOpen:false,section:'files'},LS('cs_prefs')||{});
+const P=Object.assign({theme:'classic-light',mode:'system',accent:null,density:'comfortable',radius:'rounded',font:'default',motion:'system',encDefault:false,confirmDel:true,showAcct:true,side:320,prop:380,bot:240,sideOpen:true,propOpen:false,botOpen:false,section:'files',indent:'2',wrap:false,fmtSave:false,tabKey:true},LS('cs_prefs')||{});
 const savePrefs=()=>LS('cs_prefs',P);
 let cid=LS('cs_cid')||'',accts=LS('cs_accts')||[],extra=LS('cs_dirs')||[],C=LS('cs_themes')||[],files=[],cwd='/',sel=null,query='',xfers=[],KEY=null,VAULT=null;
 const SC='https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email',D='https://www.googleapis.com/drive/v3/files',INF=Number.MAX_SAFE_INTEGER;
@@ -261,12 +270,12 @@ async function derive(pass,salt){const m=await crypto.subtle.importKey('raw',te.
 async function sealS(obj){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,te.encode(JSON.stringify(obj)))),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return b64(o)}
 async function openS(s){const u=unb64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},KEY,u.subarray(12))))}
 const aad=(i,last)=>{const a=new Uint8Array(5);new DataView(a.buffer).setUint32(0,i);a[4]=last?1:0;return a};
-async function encFile(f){const h=new Uint8Array(4);new DataView(h.buffer).setUint32(0,CH);const parts=[te.encode('CSE1'),h],n=Math.max(1,Math.ceil(f.size/CH));
- for(let i=0;i<n;i++){const pt=await f.slice(i*CH,(i+1)*CH).arrayBuffer(),iv=crypto.getRandomValues(new Uint8Array(12));parts.push(iv,await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(i,i===n-1)},KEY,pt))}
+async function encFile(f,cb){const h=new Uint8Array(4);new DataView(h.buffer).setUint32(0,CH);const parts=[te.encode('CSE1'),h],n=Math.max(1,Math.ceil(f.size/CH));
+ for(let i=0;i<n;i++){const pt=await f.slice(i*CH,(i+1)*CH).arrayBuffer(),iv=crypto.getRandomValues(new Uint8Array(12));parts.push(iv,await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(i,i===n-1)},KEY,pt));if(cb)await cb((i+1)/n)}
  return new Blob(parts)}
-async function decBlob(b){const h=new Uint8Array(await b.slice(0,8).arrayBuffer());if(td.decode(h.subarray(0,4))!=='CSE1')throw new Error('Not a GDrive encrypted file.');
+async function decBlob(b,cb){const h=new Uint8Array(await b.slice(0,8).arrayBuffer());if(td.decode(h.subarray(0,4))!=='CSE1')throw new Error('Not a GDrive encrypted file.');
  const ch=new DataView(h.buffer).getUint32(4),step=ch+28,n=Math.max(1,Math.ceil((b.size-8)/step)),parts=[];
- for(let i=0;i<n;i++){const s=8+i*step,u=new Uint8Array(await b.slice(s,Math.min(s+step,b.size)).arrayBuffer());parts.push(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12),additionalData:aad(i,i===n-1)},KEY,u.subarray(12)))}
+ for(let i=0;i<n;i++){const s=8+i*step,u=new Uint8Array(await b.slice(s,Math.min(s+step,b.size)).arrayBuffer());parts.push(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12),additionalData:aad(i,i===n-1)},KEY,u.subarray(12)));if(cb)await cb((i+1)/n)}
  return new Blob(parts)}
 const VQ=encodeURIComponent("appProperties has { key='cs' and value='v' } and trashed=false");
 async function findVault(){for(const a of accts.filter(ok)){const j=await api(D+'?fields=files(id,appProperties)&q='+VQ,a.token);if(j.files[0])return j.files[0].appProperties}return null}
@@ -283,23 +292,34 @@ async function askUnlock(){if(KEY)return true;if(!accts.some(ok)){toast('Connect
  catch(e){toast(e.message,1);return false}}
 async function lockNow(){KEY=null;await resolve();render();toast('Locked. Encrypted names are hidden.')}
 /* ---------- file operations ---------- */
+const tick=()=>new Promise(r=>setTimeout(r));
+const fmtT=s=>s<1?'under 1s':s<60?Math.round(s)+'s':s<3600?Math.floor(s/60)+'m '+Math.round(s%60)+'s':Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m';
+function setX(x,st,p){if(x.st!==st||x.t0===undefined){x.st=st;x.t0=Date.now();x.p0=p;x.det=''}x.p=p}
+const etaOf=x=>{if(x.done||x.t0===undefined||x.p-x.p0<.01)return'';const rate=(x.p-x.p0)/((Date.now()-x.t0)/1000);if(!(rate>0))return'';const s=(1-x.p)/rate;return s<1?' · under 1s left':' · about '+fmtT(s)+' left'};
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
 async function upAll(fl){for(const f of fl)await up(f).catch(e=>toast(f.name+': '+e.message,1))}
 async function up(f){const enc=P.encDefault;if(enc&&!await askUnlock())throw new Error('Unlock encryption first, or turn off Encrypt.');
- const x={name:f.name,acct:'',p:0,st:'Preparing'};xfers.push(x);if(!P.botOpen){P.botOpen=true;savePrefs()}render();
- try{let body=f;if(enc){x.st='Encrypting';renderBottom();body=await encFile(f)}const size=body.size;
+ const x={name:f.name,acct:'',p:0,kind:'up'};setX(x,'Preparing',0);xfers.push(x);if(!P.botOpen){P.botOpen=true;savePrefs()}render();
+ try{let body=f;if(enc){setX(x,'Encrypting',0);renderBottom();body=await encFile(f,async p=>{setX(x,'Encrypting',p);renderBottom();await tick()})}const size=body.size;
   const c=accts.filter(ok).filter(a=>free(a)>=size).sort((a,b)=>free(b)-free(a))[0];
   if(!c)throw new Error(accts.some(ok)?'No connected account has '+fmt(size)+' free.':'Connect a Google account first.');
-  x.acct=c.email;x.st='Uploading';renderBottom();
+  x.acct=c.email;setX(x,'Uploading',0);renderBottom();
   const md=enc?{name:'cs-'+rnd()+'.bin',description:'cse1:'+await sealS({n:f.name,d:cwd,s:f.size,t:f.type}),appProperties:{cs:'1',enc:'1'}}:{name:f.name,appProperties:{cs:'1',dir:cwd}};
   const s=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id',c.token,{method:'POST',raw:1,headers:{'Content-Type':'application/json','X-Upload-Content-Type':enc?'application/octet-stream':(f.type||'application/octet-stream'),'X-Upload-Content-Length':size},body:JSON.stringify(md)});
-  await new Promise((res,rej)=>{const r=new XMLHttpRequest();r.open('PUT',s.headers.get('Location'));r.upload.onprogress=e=>{x.p=e.loaded/e.total;renderBottom()};
+  await new Promise((res,rej)=>{const r=new XMLHttpRequest();r.open('PUT',s.headers.get('Location'));r.upload.onprogress=e=>{setX(x,'Uploading',e.loaded/e.total);x.det=fmt(e.loaded)+' of '+fmt(e.total);renderBottom()};
    r.onload=()=>r.status<300?res():rej(new Error('Upload failed ('+r.status+')'));r.onerror=()=>rej(new Error('Network error during upload'));r.send(body)});
-  c.usage+=size;saveAccts();x.st='Done';x.p=1;await sync()}
+  c.usage+=size;saveAccts();x.st='Done';x.p=1;x.det='';await sync()}
  catch(e){x.st='Failed: '+e.message;throw e}finally{x.done=true;renderBottom();renderStatus()}}
 const fileOf=id=>files.find(f=>f.id===id);
-async function dl(f){if(f.locked&&!await askUnlock())return;try{const r=await api(D+'/'+f.id+'?alt=media',tok(f.acct).token,{raw:1});let b=await r.blob();if(f.enc)b=await decBlob(b);
- const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9e4)}catch(e){toast(e.message,1)}}
+async function dl(f){if(f.locked&&!await askUnlock())return;
+ const x={name:f.name,acct:f.acct,p:0,kind:'down'};setX(x,'Downloading',0);xfers.push(x);if(!P.botOpen){P.botOpen=true;savePrefs()}render();toast('Download started. Progress is in the Transfers panel.');
+ try{const r=await api(D+'/'+f.id+'?alt=media',tok(f.acct).token,{raw:1});const tot=+r.headers.get('Content-Length')||f.size||0,rd=r.body.getReader(),parts=[];let got=0,lastT=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;setX(x,'Downloading',tot?Math.min(1,got/tot):0);x.det=fmt(got)+(tot?' of '+fmt(tot):'');if(Date.now()-lastT>150){lastT=Date.now();renderBottom();await tick()}}
+  let b=new Blob(parts);parts.length=0;
+  if(f.enc){setX(x,'Decrypting',0);renderBottom();await tick();b=await decBlob(b,async p=>{setX(x,'Decrypting',p);x.det=fmt(Math.round(p*f.size))+' of '+fmt(f.size);renderBottom();await tick()})}
+  setX(x,'Saving',1);renderBottom();const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9e4);
+  x.st='Done';x.p=1;x.det=''}
+ catch(e){x.st='Failed: '+e.message;toast(e.message,1)}finally{x.done=true;renderBottom();renderStatus()}}
 const patch=(f,body)=>api(D+'/'+f.id,tok(f.acct).token,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 async function setMeta(f,n,d){if(f.enc)await patch(f,{description:'cse1:'+await sealS({n,d,s:f.osize,t:f.mime})});else await patch(f,{name:n,appProperties:{dir:d}})}
 async function ren(f){if(f.locked&&!await askUnlock())return;const r=await dlg({title:'Rename file',fields:[{name:'n',label:'Name',value:f.name}],ok:'Rename'});if(!r||!r.n||r.n===f.name)return;try{await setMeta(f,r.n,f.dir);await sync();toast('Renamed')}catch(e){toast(e.message,1)}}
@@ -333,9 +353,9 @@ function renderList(){const q=fold(query.trim()),ds=q?[]:dirsOf().filter(d=>par(
   fl.map(f=>'<div class="r" role="option" tabindex="0" data-id="'+f.id+'" aria-selected="'+(f.id===sel)+'"><span>'+(f.enc?'🔒':'📄')+'</span><span class="nm">'+esc(f.name)+(P.showAcct?'<br><small>'+esc(f.acct)+(q?' · '+esc(f.dir):'')+'</small>':'')+'</span><small>'+fmt(f.osize)+'</small></div>').join('')
   :'<div class="empty">'+(q?'No files match “'+esc(query.trim())+'”.':accts.some(ok)?'This folder is empty. Drop files here or press Upload.':accts.length?'Reconnect your account to see files.':'Add a Google account, then drop files here.')+'</div>'}
 function renderProps(){const el=$('#props'),f=fileOf(sel);el.classList.toggle('closed',!P.propOpen);$('#hp').hidden=!P.propOpen||innerWidth<=900;
- el.innerHTML='<div class="bh"><b>Details</b><button data-act="pclose" aria-label="Close details">×</button></div>'+(f?'<div class="pb"><h3 style="margin-top:0;word-break:break-word">'+esc(f.name)+'</h3><dl><dt>Size</dt><dd>'+fmt(f.osize)+'</dd><dt>Folder</dt><dd>'+esc(f.dir)+'</dd><dt>Account</dt><dd>'+esc(f.acct)+'</dd><dt>Protection</dt><dd>'+(f.enc?(f.locked?'🔒 Encrypted (locked)':'🔒 Encrypted, AES-256-GCM'):'Not encrypted')+'</dd></dl></div><div class="pf"><button class="p" data-act="dl">Download</button><button data-act="ren">Rename</button><button data-act="mv">Move</button><button class="dng" data-act="rm">Delete</button></div>':'<div class="pb mut">Select a file to see its details.</div>')}
+ el.innerHTML='<div class="bh"><b>Details</b><button data-act="pclose" aria-label="Close details">×</button></div>'+(f?'<div class="pb"><h3 style="margin-top:0;word-break:break-word">'+esc(f.name)+'</h3><dl><dt>Size</dt><dd>'+fmt(f.osize)+'</dd><dt>Folder</dt><dd>'+esc(f.dir)+'</dd><dt>Account</dt><dd>'+esc(f.acct)+'</dd><dt>Protection</dt><dd>'+(f.enc?(f.locked?'🔒 Encrypted (locked)':'🔒 Encrypted, AES-256-GCM'):'Not encrypted')+'</dd></dl></div><div class="pf"><button class="p" data-act="dl">Download</button>'+(editable(f)?'<button data-act="edit">Edit</button>':'')+'<button data-act="ren">Rename</button><button data-act="mv">Move</button><button class="dng" data-act="rm">Delete</button></div>':'<div class="pb mut">Select a file to see its details.</div>')}
 function renderBottom(){const b=$('#bottom');document.documentElement.style.setProperty('--bot-h',P.botOpen?P.bot+'px':'0px');$('#hb').hidden=!P.botOpen;
- b.innerHTML=P.botOpen?'<div class="bh"><b>Transfers</b><button data-act="bclose" aria-label="Close transfers">×</button></div>'+(xfers.length?xfers.slice().reverse().map(x=>'<div class="xf"><b>'+esc(x.name)+'</b> <span class="mut">'+esc(x.acct)+' · '+esc(x.st)+'</span><progress max="1" value="'+x.p+'"></progress></div>').join(''):'<div class="empty">No transfers yet.</div>'):''}
+ b.innerHTML=P.botOpen?'<div class="bh"><b>Transfers</b><button data-act="bclose" aria-label="Close transfers">×</button></div>'+(xfers.length?xfers.slice().reverse().map(x=>'<div class="xf"><b>'+(x.kind==='down'?'↓ ':'↑ ')+esc(x.name)+'</b> <span class="mut">'+esc(x.acct)+' · '+esc(x.st)+(x.done?'':' '+Math.round(x.p*100)+'%')+(x.det?' · '+esc(x.det):'')+etaOf(x)+'</span><progress max="1" value="'+x.p+'"></progress></div>').join(''):'<div class="empty">No transfers yet.</div>'):''}
 /* ---------- events ---------- */
 function openProps(){if(!P.propOpen){P.propOpen=true;savePrefs()}}
 $('#list').addEventListener('click',e=>{const r=e.target.closest('.r');if(!r)return;if(r.dataset.go)return go(r.dataset.go);sel=r.dataset.id;openProps();render()});
@@ -343,11 +363,11 @@ $('#list').addEventListener('dblclick',e=>{const r=e.target.closest('[data-id]')
 $('#list').addEventListener('keydown',e=>{const rows=$$('#list .r'),i=rows.indexOf(document.activeElement);if(i<0)return;const f=fileOf(document.activeElement.dataset.id);
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();rows[Math.max(0,Math.min(rows.length-1,i+(e.key==='ArrowDown'?1:-1)))].focus()}
  else if(e.key==='Home'){e.preventDefault();rows[0].focus()}else if(e.key==='End'){e.preventDefault();rows.at(-1).focus()}
- else if(e.key==='Enter'){e.preventDefault();document.activeElement.click()}else if(f&&e.key==='F2'){e.preventDefault();ren(f)}else if(f&&e.key==='M'||f&&e.key==='m'){mv(f)}else if(f&&e.key==='Delete')rm(f)});
+ else if(e.key==='Enter'){e.preventDefault();document.activeElement.click()}else if(f&&e.key==='F2'){e.preventDefault();ren(f)}else if(f&&e.key==='M'||f&&e.key==='m'){mv(f)}else if(f&&e.key==='Delete')rm(f);else if(f&&(e.key==='e'||e.key==='E'))openEdit(f)});
 $('#crumbs').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a)go(a.dataset.go)});
 $('#sidein').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='setup')openSettings('accounts');else if(a==='connect')connect();else if(a==='upload')$('#file').click();else if(a==='reconnect')connect(b.dataset.e);else if(a==='remove')dropAcct(b.dataset.e);else if(a==='vault')KEY?lockNow():askUnlock()});
-$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,f=fileOf(sel);if(a==='pclose'){P.propOpen=false;savePrefs();render()}else if(f){({dl,ren,mv,rm})[a](f)}});
+$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,f=fileOf(sel);if(a==='pclose'){P.propOpen=false;savePrefs();render()}else if(f){({dl,ren,mv,rm,edit:openEdit})[a](f)}});
 $('#bottom').addEventListener('click',e=>{if(e.target.closest('[data-act=bclose]')){P.botOpen=false;savePrefs();render()}});
 $('#st-x').onclick=()=>{P.botOpen=!P.botOpen;savePrefs();render()};
 $('#bprops').onclick=()=>{P.propOpen=!P.propOpen;savePrefs();render()};
@@ -374,7 +394,7 @@ const setBot=resizer($('#hb'),{prop:'--bot-h',min:150,max:()=>Math.max(150,$('#m
 addEventListener('resize',()=>{setBot(P.bot);renderSide();renderProps()});
 new ResizeObserver(()=>{}).observe($('#mainarea'));
 /* ---------- settings ---------- */
-const CATS=[['general','General'],['appearance','Appearance'],['security','Security'],['accounts','Accounts'],['data','Data and Storage'],['about','About']];
+const CATS=[['general','General'],['editor','Editor'],['appearance','Appearance'],['security','Security'],['accounts','Accounts'],['data','Data and Storage'],['about','About']];
 let thq='',thf='all',editId=null;
 const row=(id,label,help,kw,ctl)=>'<div class="setting" data-setting data-keywords="'+esc(kw)+'"><label class="setting-label" for="'+id+'">'+label+'</label><p class="setting-help">'+help+'</p>'+ctl+'</div>';
 const sel_=(id,opts,cur)=>'<select id="'+id+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
@@ -391,6 +411,7 @@ function buildPanels(){const hc=(a,b)=>'<div class="cbg">'+'</div>';
   row('s-fnt','Text size','Scales text across the app.','font size small large',sel_('s-fnt',[['small','Small'],['default','Default'],['large','Large'],['xl','Extra large']],P.font))+
   row('s-mot','Motion','Reduce or turn off panel animations.','animation reduced motion',sel_('s-mot',[['system','System'],['reduced','Reduced'],['off','Off']],P.motion))+
   '<div class="setting" data-setting data-keywords="custom theme builder create colours background surface text"><span class="setting-label">Custom theme builder</span><p class="setting-help">Create your own theme. It appears in the Custom filter above.</p><div class="cbg"><label>Name<input id="cb-n" type="text" value="My theme"></label><label>Base mode'+sel_('cb-m',[['l','Light'],['d','Dark']],'l')+'</label><label>Background<input type="color" id="cb-bg" value="#f6f7fb"></label><label>Surface<input type="color" id="cb-s" value="#ffffff"></label><label>Text<input type="color" id="cb-t" value="#202432"></label><label>Accent<input type="color" id="cb-a" value="#536dfe"></label></div><p id="cb-w" class="warnm" role="status"></p><div class="rowf"><button type="button" class="p" id="cb-save">Save theme</button><button type="button" id="cb-new">New</button></div><div id="cbl" style="margin-top:8px"></div></div>',
+ editor:'<h3>Editor</h3>'+row('s-ind','Indent size','Used by Pretty print and the Tab key in the file editor.','indent spaces tabs width format',sel_('s-ind',[['2','2 spaces'],['4','4 spaces'],['tab','Tab character']],P.indent))+row('s-wrap','Word wrap','Wrap long lines in the editor instead of scrolling sideways.','wrap line long editor',chk('s-wrap',P.wrap,'Wrap long lines'))+row('s-fsave','Pretty print on save','Formats JSON, JavaScript, CSS and HTML each time you save. Turn off to save exactly what you typed.','format save pretty print beautify',chk('s-fsave',P.fmtSave,'Pretty print when saving'))+row('s-tabk','Tab key inserts indentation','When off, Tab moves keyboard focus out of the editor as usual.','tab key focus accessibility keyboard indent',chk('s-tabk',P.tabKey,'Tab key indents')),
  security:'<h3>Security</h3>'+'<div class="setting" data-setting data-keywords="encryption passphrase password lock unlock vault"><span class="setting-label">Encryption</span><p class="setting-help" id="vstat"></p><div class="rowf"><button type="button" id="v-btn"></button></div></div>'+
   row('s-enc','Encrypt new uploads','Encrypts file contents and file names in your browser before upload. Drive only sees random bytes and a random file name.','encrypt aes upload privacy default',chk('s-enc',P.encDefault,'Encrypt uploads by default'))+
   '<div class="setting" data-setting data-keywords="how encryption works aes gcm pbkdf2 recover forgot"><span class="setting-label">How it works</span><p class="setting-help">A key is derived from your passphrase (PBKDF2, 600,000 rounds) and never stored. Contents use AES-256-GCM in 4 MB chunks. Names and folders are sealed inside each file’s description. Forget the passphrase and the files are gone for good. Unencrypted files stay readable in Drive.</p></div>',
@@ -408,7 +429,8 @@ function initSettings(){const pn=buildPanels();$('#snav').innerHTML=CATS.map(c=>
  gallery();accSel();cbList();cbWarn();$('#s-build').textContent=buildText();
  const o=location.origin;if(location.protocol==='file:'||o==='null')$('#origin').innerHTML='<b>This page was opened as a file, and Google blocks sign-in from files.</b> Run <code>python3 -m http.server 8000</code> in this folder and open <code>http://localhost:8000</code>.';else $('#orig').textContent=o;
  const S=$('#settings'),on=(id,ev,fn)=>$('#'+id).addEventListener(ev,fn),pref=(k,v)=>{P[k]=v;savePrefs()};
- on('s-del','change',e=>pref('confirmDel',e.target.checked));on('s-acct','change',e=>{pref('showAcct',e.target.checked);renderList()});
+ on('s-del','change',e=>pref('confirmDel',e.target.checked));
+ on('s-ind','change',e=>{pref('indent',e.target.value);applyEdPrefs()});on('s-wrap','change',e=>{pref('wrap',e.target.checked);applyEdPrefs()});on('s-fsave','change',e=>pref('fmtSave',e.target.checked));on('s-tabk','change',e=>pref('tabKey',e.target.checked));on('s-acct','change',e=>{pref('showAcct',e.target.checked);renderList()});
  on('s-mode','change',e=>{pref('mode',e.target.value);applyAppearance();gallery();accSel()});
  on('s-den','change',e=>{pref('density',e.target.value);applyAppearance()});on('s-rad','change',e=>{pref('radius',e.target.value);applyAppearance()});on('s-fnt','change',e=>{pref('font',e.target.value);applyAppearance()});on('s-mot','change',e=>{pref('motion',e.target.value);applyAppearance()});
  on('thq','input',e=>{thq=e.target.value;gallery()});on('thf','change',e=>{thf=e.target.value;gallery()});
@@ -460,6 +482,51 @@ function cbWarn(){const r=cr($('#cb-t').value,$('#cb-bg').value),r2=cr($('#cb-t'
 function cbSave(){const n=$('#cb-n').value.trim()||'My theme',t={id:editId||'c-'+rnd(),name:n.slice(0,40),mode:$('#cb-m').value,bg:$('#cb-bg').value,surface:$('#cb-s').value,text:$('#cb-t').value,accent:$('#cb-a').value,fam:'custom',custom:1};
  const i=C.findIndex(x=>x.id===t.id);if(i>=0)C[i]=t;else C.push(t);LS('cs_themes',C);editId=t.id;P.theme=t.id;savePrefs();applyAppearance();gallery();cbList();toast('Theme saved')}
 function cbList(){$('#cbl').innerHTML=C.length?C.map(t=>'<div class="rowf" style="padding:4px 0"><span style="flex:1">'+esc(t.name)+'</span><button type="button" data-cb="edit" data-id="'+t.id+'">Edit</button><button type="button" data-cb="dup" data-id="'+t.id+'">Duplicate</button><button type="button" class="dng" data-cb="del" data-id="'+t.id+'">Delete</button></div>').join(''):'<span class="mut">No custom themes yet.</span>'}
+/* ---------- editor with pretty print ---------- */
+const LANG={json:'json',jsonc:'json',js:'js',mjs:'js',cjs:'js',jsx:'js',ts:'js',tsx:'js',css:'css',html:'html',htm:'html',xhtml:'html',xml:'html',svg:'html',md:'text',txt:'text',csv:'text',tsv:'text',log:'text',yaml:'text',yml:'text',ini:'text',toml:'text',sh:'text',py:'text',sql:'text',conf:'text',env:'text'};
+const LNAME={json:'JSON',js:'JavaScript',css:'CSS',html:'HTML / XML',text:'Plain text'},EMIME={json:'application/json',js:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',xml:'application/xml'};
+const ext=n=>((String(n).match(/\.([a-z0-9]+)$/i)||[])[1]||'').toLowerCase();
+const editable=f=>!f.locked&&!!LANG[ext(f.name)]&&f.osize<=2*1024*1024;
+let E=null;
+const loadScript=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('Could not load the formatter library. Check your connection.'));document.head.append(s)});
+async function pretty(lang,txt){const tab=P.indent==='tab',n=tab?1:+P.indent;
+ if(lang==='json')return JSON.stringify(JSON.parse(txt),null,tab?'\t':n)+'\n';
+ const B='https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.1/',o={indent_size:n,indent_with_tabs:tab,preserve_newlines:true,max_preserve_newlines:2,end_with_newline:true};
+ if(!window.js_beautify)await loadScript(B+'beautify.min.js');
+ if(lang==='js')return js_beautify(txt,o);
+ if(!window.css_beautify)await loadScript(B+'beautify-css.min.js');
+ if(lang==='css')return css_beautify(txt,o);
+ if(!window.html_beautify)await loadScript(B+'beautify-html.min.js');
+ return html_beautify(txt,o)}
+function insText(t){const ta=$('#edta');let ok=false;try{ok=document.execCommand&&document.execCommand('insertText',false,t)}catch(e){}if(!ok)ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end')}
+function applyEdPrefs(){const ta=$('#edta');ta.style.whiteSpace=P.wrap?'pre-wrap':'pre';ta.style.tabSize=P.indent==='tab'?4:+P.indent}
+function updDirty(){if(!E)return;const ta=$('#edta'),b=ta.value.slice(0,ta.selectionStart).split('\n');$('#ed-dirty').textContent=ta.value!==E.orig?'● Unsaved changes':'All changes saved';$('#ed-pos').textContent='Ln '+b.length+', Col '+(b.at(-1).length+1)+' · '+ta.value.length.toLocaleString()+' characters'}
+async function openEdit(f){if(f.locked&&!await askUnlock())return;f=fileOf(f.id)||f;if(!editable(f))return toast('This file type cannot be edited here.',1);
+ try{toast('Opening…');const r=await api(D+'/'+f.id+'?alt=media',tok(f.acct).token,{raw:1});let b=await r.blob();if(f.enc)b=await decBlob(b);let t;
+  try{t=new TextDecoder('utf-8',{fatal:true}).decode(await b.arrayBuffer())}catch(e){throw new Error('This file is not valid UTF-8 text.')}
+  const crlf=/\r\n/.test(t);t=t.replace(/\r\n/g,'\n');E={f,lang:LANG[ext(f.name)],orig:t,crlf};
+  $('#edt').textContent=f.name;$('#edl').textContent=LNAME[E.lang];$('#edta').value=t;$('#ed-pp').hidden=E.lang==='text';applyEdPrefs();$('#ed').showModal();$('#edta').focus();$('#edta').setSelectionRange(0,0);updDirty()}
+ catch(e){toast(e.message,1)}}
+async function saveEdit(){if(!E)return;const f=E.f,ta=$('#edta'),btn=$('#ed-save');
+ if(P.fmtSave&&E.lang!=='text'){try{const o=await pretty(E.lang,ta.value);if(o!==ta.value){ta.select();insText(o);if(ta.value!==o)ta.value=o}}catch(e){toast('Saved without formatting: '+e.message,1)}}
+ let t=ta.value;if(E.crlf)t=t.replace(/\n/g,'\r\n');btn.disabled=true;
+ try{let b=new Blob([t],{type:'text/plain'}),ct=EMIME[ext(f.name)]||'text/plain';const size=b.size;if(f.enc){b=await encFile(b);ct='application/octet-stream'}
+  await api('https://www.googleapis.com/upload/drive/v3/files/'+f.id+'?uploadType=media',tok(f.acct).token,{method:'PATCH',headers:{'Content-Type':ct},body:b});
+  if(f.enc){f.osize=size;await patch(f,{description:'cse1:'+await sealS({n:f.name,d:f.dir,s:size,t:f.mime})})}
+  E.orig=ta.value;updDirty();try{await quota(tok(f.acct));saveAccts()}catch(e){}await sync();toast('Saved')}
+ catch(e){toast(e.message,1)}finally{btn.disabled=false}}
+async function closeEd(){if(E&&$('#edta').value!==E.orig){const r=await dlg({title:'Discard changes?',msg:'You have unsaved changes to '+esc(E.f.name)+'.',ok:'Discard',danger:true});if(!r)return}$('#ed').close()}
+$('#ed-x').onclick=closeEd;$('#ed-save').onclick=saveEdit;$('#ed').addEventListener('cancel',e=>{e.preventDefault();closeEd()});$('#ed').addEventListener('close',()=>{E=null});
+$('#ed-pp').onclick=async()=>{if(!E)return;const ta=$('#edta');try{const o=await pretty(E.lang,ta.value);if(o===ta.value)return toast('Already formatted');const st=ta.scrollTop;ta.focus();ta.select();insText(o);if(ta.value!==o)ta.value=o;ta.setSelectionRange(0,0);ta.scrollTop=st;updDirty();toast('Formatted')}catch(e){toast(e.message,1)}};
+['input','keyup','click'].forEach(ev=>$('#edta').addEventListener(ev,updDirty));
+$('#edta').addEventListener('keydown',e=>{const ta=e.target;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();return saveEdit()}
+ if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();return $('#ed-pp').click()}
+ if(e.key!=='Tab'||!P.tabKey)return;e.preventDefault();const u=P.indent==='tab'?'\t':' '.repeat(+P.indent),s=ta.selectionStart,en=ta.selectionEnd,v=ta.value;
+ if(s===en&&!e.shiftKey)return insText(u);
+ const ls=v.lastIndexOf('\n',s-1)+1;let le=en;if(s===en){le=v.indexOf('\n',en);if(le<0)le=v.length}
+ const re=new RegExp('^(\\t| {1,'+u.length+'})'),out=v.slice(ls,le).split('\n').map(l=>e.shiftKey?l.replace(re,''):u+l).join('\n');
+ ta.setSelectionRange(ls,le);insText(out);ta.setSelectionRange(ls,ls+out.length)});
 /* ---------- boot ---------- */
 applyAppearance();initSettings();$('#build').textContent=buildText();render();$('#boot').remove();
 </script></body></html>
