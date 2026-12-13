@@ -25,7 +25,7 @@ input[type=text],input[type=search],input[type=password],input[type=number],sele
 #rail{width:58px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:var(--surface);border-right:1px solid var(--bd)}
 #rail button{width:44px;height:44px;padding:0;border:0;background:none;font-size:20px;position:relative}
 #rail button[aria-current=true]{background:var(--sel)}#rail button[aria-current=true]::before{content:"";position:absolute;left:-7px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--ac)}
-#side{width:var(--side-w);flex:none;overflow:hidden;background:var(--surface);transition:width var(--dur)}#side.closed{width:0}
+#side{width:var(--side-w);flex:none;overflow:hidden;background:var(--surface);border-right:1px solid var(--bd);transition:width var(--dur)}#side.closed{width:0;border-right-width:0}
 #sidein{width:var(--side-w);height:100%;overflow:auto}
 .hdl{flex:none;background:transparent;position:relative;z-index:5}.hdl.x{width:8px;margin:0 -4px;cursor:ew-resize}.hdl.y{height:12px;cursor:ns-resize;border-top:1px solid var(--bd)}
 .hdl:hover,.hdl:focus-visible,.hdl.on{background:var(--acs)}.hdl.y::after{content:"";position:absolute;left:50%;top:4px;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:var(--bd)}
@@ -37,6 +37,7 @@ body.dragging *{transition:none!important;user-select:none}
 #listwrap{flex:1;overflow:auto;min-height:0}
 .r{display:flex;align-items:center;gap:10px;min-height:var(--row-h);padding:4px 14px;border-bottom:1px solid var(--bd);cursor:pointer}.r:hover{background:var(--hov)}.r[aria-selected=true]{background:var(--sel)}
 .r .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r small{color:var(--mut)}.chip{font-size:.8em;padding:1px 8px;border:1px solid var(--bd);border-radius:99px;white-space:nowrap}
+.cb{width:18px;height:18px;margin:0;flex:none;accent-color:var(--ac)}.cbs{width:18px;flex:none}#bulk{background:var(--sel)}
 .empty{padding:48px 16px;text-align:center;color:var(--mut)}
 #bottom{height:var(--bot-h);overflow:auto;background:var(--surface);transition:height var(--dur);flex:none}
 .bh,.sh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bd)}.bh b,.sh h2{flex:1;margin:0;font-size:1em}
@@ -80,7 +81,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
 @media(max-width:900px){#props{position:absolute;right:0;top:0;bottom:0;width:100%;z-index:20}#props.closed{width:0}#props>*{min-width:0}#hp{display:none}}
 @media(max-width:700px){body{padding-bottom:56px}
  #rail{position:fixed;left:0;right:0;bottom:0;width:auto;height:56px;flex-direction:row;justify-content:space-around;padding:0;border-right:0;border-top:1px solid var(--bd);z-index:30}#rail .grow{display:none}#rail button[aria-current=true]::before{left:10px;right:10px;top:-1px;bottom:auto;width:auto;height:3px}
- #side{position:fixed;left:0;right:0;bottom:56px;width:100%;height:46vh;z-index:25;border-top:1px solid var(--bd);transition:height var(--dur)}#side.closed{height:0;border:0;width:100%}#sidein{width:100%}#hs{display:none}
+ #side{position:fixed;left:0;right:0;bottom:56px;width:100%;height:46vh;z-index:25;border-top:1px solid var(--bd);border-right:0;transition:height var(--dur)}#side.closed{height:0;border:0;width:100%}#sidein{width:100%}#hs{display:none}
  .srch{flex:1}.brand{display:none}.st-x{display:none}.sh2{grid-template-columns:1fr auto;grid-template-areas:"t c" "s s"}.ss input{min-height:44px;font-size:16px}
  .sbody{display:flex;flex-direction:column}.snav{flex:none;flex-direction:row;border-right:0;border-bottom:1px solid var(--bd)}.settings{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}.scont{flex:1;min-height:0}#toast{bottom:92px}}
 @media(pointer:coarse){button,.btn,#rail button,.r,.tr,input,select{min-height:44px}}
@@ -95,7 +96,8 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
  <div id="hs" class="hdl x" role="separator" aria-orientation="vertical" aria-label="Resize side panel" tabindex="0"></div>
  <main id="mainarea">
   <div class="tools"><div id="crumbs"></div><label class="tg" title="Encrypt file contents and names before uploading"><input type="checkbox" id="encchk"> Encrypt</label>
-   <button id="newdir">New folder</button><label class="btn p">Upload<input type="file" id="file" multiple hidden></label></div>
+   <button id="selall">Select all</button><button id="newdir">New folder</button><label class="btn p">Upload<input type="file" id="file" multiple hidden></label></div>
+  <div id="bulk" class="tools" hidden aria-live="polite"></div>
   <div id="listwrap"><div id="list" role="listbox" aria-label="Files"></div></div>
   <div id="hb" class="hdl y" role="separator" aria-orientation="horizontal" aria-label="Resize transfers panel" tabindex="0"></div>
   <section id="bottom" aria-label="Transfers"></section>
@@ -119,7 +121,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
 <script>
 /* BUILD STAMP: on EVERY code change set BUILD_STAMP to the current local time (YYYY-MM-DD HH:MM:SS).
    If no clock is available set BUILD_STAMP = 'unknown' and increment BUILD_VERSION; with a clock set BUILD_VERSION = null. */
-const BUILD_STAMP   = '2026-12-13 19:46:10'; // BUILD_STAMP
+const BUILD_STAMP   = '2026-12-13 20:21:42'; // BUILD_STAMP
 const BUILD_VERSION = null;                  // BUILD_VERSION
 const BUILD_NOTE    = 'AI had no clock access — version bumped.';
 </script>
@@ -131,6 +133,7 @@ const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const P=Object.assign({theme:'classic-light',mode:'system',accent:null,density:'comfortable',radius:'rounded',font:'default',motion:'system',encDefault:false,confirmDel:true,showAcct:true,side:320,prop:380,bot:240,sideOpen:true,propOpen:false,botOpen:false,section:'files',indent:'2',wrap:false,fmtSave:false,tabKey:true},LS('cs_prefs')||{});
 const savePrefs=()=>LS('cs_prefs',P);
 let cid=LS('cs_cid')||'',accts=LS('cs_accts')||[],extra=LS('cs_dirs')||[],C=LS('cs_themes')||[],files=[],cwd='/',sel=null,query='',xfers=[],KEY=null,VAULT=null;
+const SS=new Set();
 const SC='https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email',D='https://www.googleapis.com/drive/v3/files',INF=Number.MAX_SAFE_INTEGER;
 const ok=a=>a.token&&Date.now()<a.exp,free=a=>a.limit?a.limit-a.usage:INF,tok=e=>accts.find(a=>a.email===e);
 const fmt=n=>{if(n>=INF/2)return'unlimited';const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]};
@@ -260,7 +263,7 @@ async function connect(hint){try{const r=await getToken(hint);
 async function sync(){const out=[];
  for(const a of accts.filter(ok)){let pt='';try{do{const j=await api(D+'?pageSize=1000&fields=nextPageToken,files(id,name,size,description,appProperties)&q='+encodeURIComponent("appProperties has { key='cs' and value='1' } and trashed=false")+(pt?'&pageToken='+pt:''),a.token);
   j.files.forEach(f=>{const p=f.appProperties||{},e=p.enc==='1';out.push({id:f.id,name:f.name,size:+f.size||0,dir:p.dir||'/',acct:a.email,enc:e,raw:e?(f.description||'').replace(/^cse1:/,''):'',osize:+f.size||0})});pt=j.nextPageToken}while(pt)}catch(e){toast(e.message,1)}}
- files=out;await resolve();if(sel&&!files.some(f=>f.id===sel))sel=null;render()}
+ files=out;await resolve();if(sel&&!files.some(f=>f.id===sel))sel=null;for(const i of [...SS])if(!files.some(f=>f.id===i))SS.delete(i);render()}
 async function resolve(){await Promise.all(files.filter(f=>f.enc).map(async f=>{try{if(!KEY)throw 0;const m=await openS(f.raw);Object.assign(f,{name:m.n,dir:m.d,osize:m.s,mime:m.t,locked:false})}catch(e){Object.assign(f,{name:'🔒 Encrypted file',dir:'/',osize:f.size,locked:true})}}))}
 /* ---------- encryption (AES-256-GCM, PBKDF2 passphrase) ---------- */
 const te=new TextEncoder(),td=new TextDecoder(),CH=4*1024*1024;
@@ -327,12 +330,28 @@ async function mv(f){if(f.locked&&!await askUnlock())return;const r=await dlg({t
  const d='/'+r.d.split('/').filter(Boolean).join('/');try{await setMeta(f,f.name,d);await sync();toast('Moved')}catch(e){toast(e.message,1)}}
 async function rm(f){if(P.confirmDel){const r=await dlg({title:'Delete file?',msg:'"'+esc(f.name)+'" will be permanently deleted from Google Drive.',ok:'Delete',danger:true});if(!r)return}
  try{await api(D+'/'+f.id,tok(f.acct).token,{method:'DELETE',raw:1});const a=tok(f.acct);a.usage=Math.max(0,a.usage-f.size);saveAccts();await sync();toast('Deleted')}catch(e){toast(e.message,1)}}
+const selAll=()=>{$$('#list [data-id]').forEach(r=>SS.add(r.dataset.id));if(SS.size===1)sel=[...SS][0];render()};
+const clearSel=()=>{SS.clear();sel=null;render()};
+function renderBulk(){const el=$('#bulk'),fl=[...SS].map(fileOf).filter(Boolean);el.hidden=!fl.length;
+ el.innerHTML=fl.length?'<b>'+fl.length+' selected</b><span class="mut">'+fmt(fl.reduce((s,f)=>s+f.osize,0))+'</span><span class="grow"></span><button data-b="all">Select all</button><button data-b="mv">Move</button><button class="dng" data-b="rm">Delete</button><button data-b="clr">Clear</button>':''}
+async function bulkDelete(){const fl=[...SS].map(fileOf).filter(Boolean);if(!fl.length)return;
+ const r=await dlg({title:'Delete '+fl.length+' file'+(fl.length>1?'s':'')+'?',msg:'They will be permanently deleted from Google Drive ('+fmt(fl.reduce((s,f)=>s+f.osize,0))+'). This cannot be undone.'+(fl.length<=6?'<br><br>'+fl.map(f=>esc(f.name)).join('<br>'):''),ok:'Delete '+fl.length,danger:true});if(!r)return;
+ let n=0;const bad=[];for(const f of fl){toast('Deleting '+(n+bad.length+1)+' of '+fl.length+'…');
+  try{await api(D+'/'+f.id,tok(f.acct).token,{method:'DELETE',raw:1});const a=tok(f.acct);a.usage=Math.max(0,a.usage-f.size);n++}catch(e){bad.push(f.name+': '+e.message)}}
+ saveAccts();SS.clear();sel=null;await sync();toast(bad.length?'Deleted '+n+'. '+bad.length+' failed: '+bad[0]:'Deleted '+n+' file'+(n===1?'':'s'),!!bad.length)}
+async function bulkMove(){const fl=[...SS].map(fileOf).filter(Boolean);if(!fl.length)return;if(fl.some(f=>f.locked)&&!await askUnlock())return;
+ const r=await dlg({title:'Move '+fl.length+' files',msg:'Folder path, for example /Taxes/2026',fields:[{name:'d',label:'Folder',value:cwd}],ok:'Move'});if(!r)return;
+ const d='/'+r.d.split('/').filter(Boolean).join('/');let n=0;const bad=[];
+ for(const f0 of fl){const f=fileOf(f0.id)||f0;toast('Moving '+(n+bad.length+1)+' of '+fl.length+'…');try{await setMeta(f,f.name,d);n++}catch(e){bad.push(e.message)}}
+ SS.clear();sel=null;await sync();toast(bad.length?'Moved '+n+'. '+bad.length+' failed: '+bad[0]:'Moved '+n+' files',!!bad.length)}
+$('#bulk').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;({all:selAll,mv:bulkMove,rm:bulkDelete,clr:clearSel})[b.dataset.b]()});
+$('#selall').onclick=selAll;
 async function mkdir(){const r=await dlg({title:'New folder',fields:[{name:'n',label:'Name'}],ok:'Create'});if(!r||!r.n)return;const p=(cwd==='/'?'':cwd)+'/'+r.n.replace(/\//g,'-');if(!extra.includes(p))extra.push(p);LS('cs_dirs',extra);go(p)}
 async function dropAcct(e){const r=await dlg({title:'Remove account?',msg:esc(e)+' is removed from GDrive. Its files stay in that Drive.',ok:'Remove',danger:true});if(r){accts=accts.filter(a=>a.email!==e);saveAccts();sync()}}
 /* ---------- rendering ---------- */
 const dirsOf=()=>{const s=new Set();[...files.map(f=>f.dir),...extra].forEach(p=>{let a='';p.split('/').filter(Boolean).forEach(x=>{a+='/'+x;s.add(a)})});return[...s].sort()};
 const par=p=>p.slice(0,p.lastIndexOf('/'))||'/';
-function go(d){cwd=d;query='';$('#q').value='';render()}
+function go(d){cwd=d;query='';SS.clear();sel=null;$('#q').value='';render()}
 function render(){renderSide();renderList();renderProps();renderBottom();renderStatus()}
 function renderStatus(){let T=0,U=0;accts.forEach(a=>{T+=a.limit||0;U+=a.usage||0});
  $('#st-pool').textContent=accts.length?fmt(U)+' of '+fmt(T)+' used · '+accts.length+' account'+(accts.length>1?'s':''):'No accounts connected';
@@ -347,34 +366,48 @@ function renderSide(){const el=$('#sidein'),sec=P.section;$$('#rail [data-sec]')
   '<div role="tree"><button class="tr'+(cwd==='/'?' on':'')+'" data-go="/">📁 <span>All files</span></button>'+ds.map(d=>'<button class="tr'+(cwd===d?' on':'')+'" data-go="'+esc(d)+'" style="padding-left:'+(12+14*(d.split('/').length-2))+'px">📁 <span>'+esc(d.split('/').pop())+'</span><small class="mut">'+files.filter(f=>f.dir===d).length+'</small></button>').join('')+'</div>'}
  else{el.innerHTML='<div class="sh"><h2>Accounts</h2><span class="badge">'+accts.length+'</span></div>'+accts.map(a=>'<div class="ac"><b>'+esc(a.email)+'</b><div class="bar"><i style="width:'+(a.limit?a.usage/a.limit*100:0)+'%"></i></div><small class="mut">'+fmt(a.usage||0)+' of '+fmt(a.limit||INF)+'</small><div class="rowf" style="margin-top:6px">'+(ok(a)?'<span class="chip">✓ Connected</span>':'<button data-act="reconnect" data-e="'+esc(a.email)+'">Reconnect</button>')+'<button class="dng" data-act="remove" data-e="'+esc(a.email)+'">Remove</button></div></div>').join('')+
   '<div class="ac"><button class="p" data-act="connect">Add Google account</button></div><div class="ac"><b>Encryption</b><p class="mut" style="margin:4px 0 8px">'+(KEY?'Unlocked. New uploads can be encrypted.':'Locked. Encrypted file names are hidden.')+'</p><button data-act="vault">'+(KEY?'Lock now':'Unlock or set up')+'</button></div>'}}
-function renderList(){const q=fold(query.trim()),ds=q?[]:dirsOf().filter(d=>par(d)===cwd),fl=(q?files.filter(f=>fold(f.name).includes(q)):files.filter(f=>f.dir===cwd)).sort((a,b)=>a.name.localeCompare(b.name));
+function renderList(){const af=document.activeElement&&document.activeElement.closest?document.activeElement.closest('#list .r')?.dataset.id:null,q=fold(query.trim()),ds=q?[]:dirsOf().filter(d=>par(d)===cwd),fl=(q?files.filter(f=>fold(f.name).includes(q)):files.filter(f=>f.dir===cwd)).sort((a,b)=>a.name.localeCompare(b.name));
  let acc='',cr='<a data-go="/">All files</a>';if(!q)cwd.split('/').filter(Boolean).forEach(x=>{acc+='/'+x;cr+=' / <a data-go="'+esc(acc)+'">'+esc(x)+'</a>'});$('#crumbs').innerHTML=q?'Search results for “'+esc(query.trim())+'”':cr;
- $('#list').innerHTML=ds.length+fl.length?ds.map(d=>'<div class="r" role="option" tabindex="0" data-go="'+esc(d)+'"><span>📁</span><span class="nm">'+esc(d.split('/').pop())+'</span></div>').join('')+
-  fl.map(f=>'<div class="r" role="option" tabindex="0" data-id="'+f.id+'" aria-selected="'+(f.id===sel)+'"><span>'+(f.enc?'🔒':'📄')+'</span><span class="nm">'+esc(f.name)+(P.showAcct?'<br><small>'+esc(f.acct)+(q?' · '+esc(f.dir):'')+'</small>':'')+'</span><small>'+fmt(f.osize)+'</small></div>').join('')
-  :'<div class="empty">'+(q?'No files match “'+esc(query.trim())+'”.':accts.some(ok)?'This folder is empty. Drop files here or press Upload.':accts.length?'Reconnect your account to see files.':'Add a Google account, then drop files here.')+'</div>'}
+ $('#list').innerHTML=ds.length+fl.length?ds.map(d=>'<div class="r" role="option" tabindex="0" data-go="'+esc(d)+'"><span class="cbs"></span><span>📁</span><span class="nm">'+esc(d.split('/').pop())+'</span></div>').join('')+
+  fl.map(f=>'<div class="r" role="option" tabindex="0" data-id="'+f.id+'" aria-selected="'+SS.has(f.id)+'"><input type="checkbox" class="cb" tabindex="-1" aria-label="Select file"'+(SS.has(f.id)?' checked':'')+'><span>'+(f.enc?'🔒':'📄')+'</span><span class="nm">'+esc(f.name)+(P.showAcct?'<br><small>'+esc(f.acct)+(q?' · '+esc(f.dir):'')+'</small>':'')+'</span><small>'+fmt(f.osize)+'</small></div>').join('')
+  :'<div class="empty">'+(q?'No files match “'+esc(query.trim())+'”.':accts.some(ok)?'This folder is empty. Drop files here or press Upload.':accts.length?'Reconnect your account to see files.':'Add a Google account, then drop files here.')+'</div>';if(af){const n=$('#list [data-id="'+af+'"]');if(n)n.focus()}renderBulk()}
 function renderProps(){const el=$('#props'),f=fileOf(sel);el.classList.toggle('closed',!P.propOpen);$('#hp').hidden=!P.propOpen||innerWidth<=900;
+ const mm=[...SS].map(fileOf).filter(Boolean);
+ if(mm.length>1){el.innerHTML='<div class="bh"><b>Details</b><button data-act="pclose" aria-label="Close details">×</button></div><div class="pb"><h3 style="margin-top:0">'+mm.length+' files selected</h3><dl><dt>Total size</dt><dd>'+fmt(mm.reduce((s,x)=>s+x.osize,0))+'</dd><dt>Encrypted</dt><dd>'+mm.filter(x=>x.enc).length+' of '+mm.length+'</dd><dt>Accounts</dt><dd>'+new Set(mm.map(x=>x.acct)).size+'</dd></dl></div><div class="pf"><button data-act="bmv">Move</button><button class="dng" data-act="brm">Delete</button><button data-act="clr">Clear selection</button></div>';return}
  el.innerHTML='<div class="bh"><b>Details</b><button data-act="pclose" aria-label="Close details">×</button></div>'+(f?'<div class="pb"><h3 style="margin-top:0;word-break:break-word">'+esc(f.name)+'</h3><dl><dt>Size</dt><dd>'+fmt(f.osize)+'</dd><dt>Folder</dt><dd>'+esc(f.dir)+'</dd><dt>Account</dt><dd>'+esc(f.acct)+'</dd><dt>Protection</dt><dd>'+(f.enc?(f.locked?'🔒 Encrypted (locked)':'🔒 Encrypted, AES-256-GCM'):'Not encrypted')+'</dd></dl></div><div class="pf"><button class="p" data-act="dl">Download</button>'+(editable(f)?'<button data-act="edit">Edit</button>':'')+'<button data-act="ren">Rename</button><button data-act="mv">Move</button><button class="dng" data-act="rm">Delete</button></div>':'<div class="pb mut">Select a file to see its details.</div>')}
 function renderBottom(){const b=$('#bottom');document.documentElement.style.setProperty('--bot-h',P.botOpen?P.bot+'px':'0px');$('#hb').hidden=!P.botOpen;
  b.innerHTML=P.botOpen?'<div class="bh"><b>Transfers</b><button data-act="bclose" aria-label="Close transfers">×</button></div>'+(xfers.length?xfers.slice().reverse().map(x=>'<div class="xf"><b>'+(x.kind==='down'?'↓ ':'↑ ')+esc(x.name)+'</b> <span class="mut">'+esc(x.acct)+' · '+esc(x.st)+(x.done?'':' '+Math.round(x.p*100)+'%')+(x.det?' · '+esc(x.det):'')+etaOf(x)+'</span><progress max="1" value="'+x.p+'"></progress></div>').join(''):'<div class="empty">No transfers yet.</div>'):''}
 /* ---------- events ---------- */
 function openProps(){if(!P.propOpen){P.propOpen=true;savePrefs()}}
-$('#list').addEventListener('click',e=>{const r=e.target.closest('.r');if(!r)return;if(r.dataset.go)return go(r.dataset.go);sel=r.dataset.id;openProps();render()});
+$('#list').addEventListener('click',e=>{const r=e.target.closest('.r');if(!r)return;if(r.dataset.go)return go(r.dataset.go);const id=r.dataset.id,vis=$$('#list [data-id]').map(x=>x.dataset.id);
+ if(e.shiftKey&&sel&&vis.includes(sel)){const a=vis.indexOf(sel),b=vis.indexOf(id);SS.clear();vis.slice(Math.min(a,b),Math.max(a,b)+1).forEach(i=>SS.add(i))}
+ else if(e.ctrlKey||e.metaKey||e.target.closest('.cb')){SS.has(id)?SS.delete(id):SS.add(id);sel=id}
+ else{SS.clear();SS.add(id);sel=id}
+ if(SS.size===1){sel=[...SS][0];openProps()}else if(!SS.size)sel=null;render()});
 $('#list').addEventListener('dblclick',e=>{const r=e.target.closest('[data-id]');if(r)dl(fileOf(r.dataset.id))});
-$('#list').addEventListener('keydown',e=>{const rows=$$('#list .r'),i=rows.indexOf(document.activeElement);if(i<0)return;const f=fileOf(document.activeElement.dataset.id);
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();rows[Math.max(0,Math.min(rows.length-1,i+(e.key==='ArrowDown'?1:-1)))].focus()}
+$('#list').addEventListener('keydown',e=>{const rows=$$('#list .r'),i=rows.indexOf(document.activeElement);if(i<0)return;const cur=document.activeElement,f=fileOf(cur.dataset.id),mod=e.ctrlKey||e.metaKey;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=rows[Math.max(0,Math.min(rows.length-1,i+(e.key==='ArrowDown'?1:-1)))];
+  if(e.shiftKey&&n.dataset.id){const id=n.dataset.id;if(cur.dataset.id)SS.add(cur.dataset.id);SS.add(id);sel=id;render();$('#list [data-id="'+id+'"]')?.focus()}else n.focus()}
  else if(e.key==='Home'){e.preventDefault();rows[0].focus()}else if(e.key==='End'){e.preventDefault();rows.at(-1).focus()}
- else if(e.key==='Enter'){e.preventDefault();document.activeElement.click()}else if(f&&e.key==='F2'){e.preventDefault();ren(f)}else if(f&&e.key==='M'||f&&e.key==='m'){mv(f)}else if(f&&e.key==='Delete')rm(f);else if(f&&(e.key==='e'||e.key==='E'))openEdit(f)});
+ else if(e.key===' '&&f){e.preventDefault();SS.has(f.id)?SS.delete(f.id):SS.add(f.id);sel=SS.size?f.id:null;render()}
+ else if(mod&&e.key.toLowerCase()==='a'){e.preventDefault();selAll()}
+ else if(e.key==='Escape'&&SS.size)clearSel();
+ else if(e.key==='Enter'){e.preventDefault();cur.click()}
+ else if(f&&e.key==='F2'){e.preventDefault();ren(f)}
+ else if(f&&(e.key==='m'||e.key==='M')){SS.size>1?bulkMove():mv(f)}
+ else if(e.key==='Delete'){if(SS.size>1)bulkDelete();else{const t=SS.size?fileOf([...SS][0]):f;if(t)rm(t)}}
+ else if(f&&(e.key==='e'||e.key==='E'))openEdit(f)});
 $('#crumbs').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a)go(a.dataset.go)});
 $('#sidein').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='setup')openSettings('accounts');else if(a==='connect')connect();else if(a==='upload')$('#file').click();else if(a==='reconnect')connect(b.dataset.e);else if(a==='remove')dropAcct(b.dataset.e);else if(a==='vault')KEY?lockNow():askUnlock()});
-$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,f=fileOf(sel);if(a==='pclose'){P.propOpen=false;savePrefs();render()}else if(f){({dl,ren,mv,rm,edit:openEdit})[a](f)}});
+$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,f=fileOf(sel);if(a==='pclose'){P.propOpen=false;savePrefs();render()}else if(a==='brm')bulkDelete();else if(a==='bmv')bulkMove();else if(a==='clr')clearSel();else if(f){({dl,ren,mv,rm,edit:openEdit})[a](f)}});
 $('#bottom').addEventListener('click',e=>{if(e.target.closest('[data-act=bclose]')){P.botOpen=false;savePrefs();render()}});
 $('#st-x').onclick=()=>{P.botOpen=!P.botOpen;savePrefs();render()};
 $('#bprops').onclick=()=>{P.propOpen=!P.propOpen;savePrefs();render()};
 $('#bvault').onclick=()=>KEY?lockNow():askUnlock();$('#newdir').onclick=mkdir;
 $('#encchk').onchange=e=>{P.encDefault=e.target.checked;savePrefs();if(P.encDefault&&!KEY)askUnlock().then(o=>{if(!o){P.encDefault=false;savePrefs();renderStatus()}})};
 $('#file').onchange=e=>{upAll([...e.target.files]);e.target.value=''};
-$('#q').addEventListener('input',e=>{query=e.target.value;renderList()});$('#q').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';query='';renderList()}});
+$('#q').addEventListener('input',e=>{query=e.target.value;SS.clear();sel=null;render()});$('#q').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';query='';renderList()}});
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;if(P.section===b.dataset.sec)P.sideOpen=!P.sideOpen;else{P.section=b.dataset.sec;P.sideOpen=true}savePrefs();renderSide()});
 $('#mainarea').addEventListener('click',e=>{if(innerWidth<=900&&P.propOpen&&!e.target.closest('.r')&&!e.target.closest('#props')){P.propOpen=false;renderProps()}});
 let dc=0;addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Files')){dc++;$('#drop').hidden=false}});addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('#drop').hidden=true}});
