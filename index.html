@@ -37,6 +37,12 @@ body.dragging *{transition:none!important;user-select:none}
 #listwrap{flex:1;overflow:auto;min-height:0}
 .r{display:flex;align-items:center;gap:10px;min-height:var(--row-h);padding:4px 14px;border-bottom:1px solid var(--bd);cursor:pointer}.r:hover{background:var(--hov)}.r[aria-selected=true]{background:var(--sel)}
 .r .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r small{color:var(--mut)}.chip{font-size:.8em;padding:1px 8px;border:1px solid var(--bd);border-radius:99px;white-space:nowrap}
+.dz{padding:2px 10px;font-size:.85em}
+#pv{width:min(980px,96vw);height:min(88dvh,820px);flex-direction:column}#pv[open]{display:flex}
+.pvh{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd)}.pvh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46%}
+#pv-body{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;padding:12px}#pv-body img,#pv-body video{max-width:100%;max-height:100%;object-fit:contain}#pv-body iframe{width:100%;height:100%;border:0;background:#fff}
+#pv-body pre{align-self:start;justify-self:stretch;margin:0;white-space:pre-wrap;word-break:break-word;font:.9em/1.5 ui-monospace,Menlo,Consolas,monospace}
+@media(max-width:700px){#pv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}}
 .cb{width:18px;height:18px;margin:0;flex:none;accent-color:var(--ac)}.cbs{width:18px;flex:none}#bulk{background:var(--sel)}
 .empty{padding:48px 16px;text-align:center;color:var(--mut)}
 #bottom{height:var(--bot-h);overflow:auto;background:var(--surface);transition:height var(--dur);flex:none}
@@ -96,7 +102,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
  <div id="hs" class="hdl x" role="separator" aria-orientation="vertical" aria-label="Resize side panel" tabindex="0"></div>
  <main id="mainarea">
   <div class="tools"><div id="crumbs"></div><label class="tg" title="Encrypt file contents and names before uploading"><input type="checkbox" id="encchk"> Encrypt</label>
-   <button id="selall">Select all</button><button id="newdir">New folder</button><label class="btn p">Upload<input type="file" id="file" multiple hidden></label></div>
+   <button id="selall">Select all</button><button id="newdir">New folder</button><label class="btn">Upload folder<input type="file" id="dirfile" webkitdirectory multiple hidden></label><label class="btn p">Upload<input type="file" id="file" multiple hidden></label></div>
   <div id="bulk" class="tools" hidden aria-live="polite"></div>
   <div id="listwrap"><div id="list" role="listbox" aria-label="Files"></div></div>
   <div id="hb" class="hdl y" role="separator" aria-orientation="horizontal" aria-label="Resize transfers panel" tabindex="0"></div>
@@ -111,6 +117,9 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
 <dialog id="ed" aria-labelledby="edt"><header class="edh"><b id="edt"></b><span class="chip" id="edl"></span><span class="grow"></span>
  <button id="ed-pp" class="p" title="Pretty print (Ctrl+Shift+F)">Pretty print</button><button id="ed-save" title="Save (Ctrl+S)">Save</button><button id="ed-x" aria-label="Close editor">×</button></header>
  <textarea id="edta" spellcheck="false" aria-label="File contents"></textarea><footer class="edf"><span id="ed-pos"></span><span class="grow"></span><span id="ed-dirty"></span></footer></dialog>
+<dialog id="pv" aria-labelledby="pv-title"><header class="pvh"><b id="pv-title"></b><span class="mut" id="pv-pos"></span><span class="grow"></span>
+ <button id="pv-prev" aria-label="Previous file" title="Previous (Left arrow)">‹</button><button id="pv-next" aria-label="Next file" title="Next (Right arrow)">›</button><button id="pv-dl">Download</button><button id="pv-x" aria-label="Close preview">×</button></header>
+ <div id="pv-body" role="document"></div></dialog>
 <dialog id="settings" aria-labelledby="stitle">
  <header class="sh2"><h2 id="stitle">Settings</h2>
   <div class="ss"><input id="sq" type="text" role="combobox" autocomplete="off" aria-label="Search settings" aria-controls="sres" aria-expanded="false" aria-autocomplete="list" placeholder="Search settings"><button type="button" id="sclr" aria-label="Clear search" hidden>×</button></div>
@@ -121,7 +130,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
 <script>
 /* BUILD STAMP: on EVERY code change set BUILD_STAMP to the current local time (YYYY-MM-DD HH:MM:SS).
    If no clock is available set BUILD_STAMP = 'unknown' and increment BUILD_VERSION; with a clock set BUILD_VERSION = null. */
-const BUILD_STAMP   = '2026-12-13 20:21:42'; // BUILD_STAMP
+const BUILD_STAMP   = '2026-12-14 00:41:53'; // BUILD_STAMP
 const BUILD_VERSION = null;                  // BUILD_VERSION
 const BUILD_NOTE    = 'AI had no clock access — version bumped.';
 </script>
@@ -130,7 +139,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-const P=Object.assign({theme:'classic-light',mode:'system',accent:null,density:'comfortable',radius:'rounded',font:'default',motion:'system',encDefault:false,confirmDel:true,showAcct:true,side:320,prop:380,bot:240,sideOpen:true,propOpen:false,botOpen:false,section:'files',indent:'2',wrap:false,fmtSave:false,tabKey:true},LS('cs_prefs')||{});
+const P=Object.assign({theme:'classic-light',mode:'system',accent:null,density:'comfortable',radius:'rounded',font:'default',motion:'system',encDefault:false,autoRenew:true,stream:true,confirmDel:true,showAcct:true,side:320,prop:380,bot:240,sideOpen:true,propOpen:false,botOpen:false,section:'files',indent:'2',wrap:false,fmtSave:false,tabKey:true},LS('cs_prefs')||{});
 const savePrefs=()=>LS('cs_prefs',P);
 let cid=LS('cs_cid')||'',accts=LS('cs_accts')||[],extra=LS('cs_dirs')||[],C=LS('cs_themes')||[],files=[],cwd='/',sel=null,query='',xfers=[],KEY=null,VAULT=null;
 const SS=new Set();
@@ -256,10 +265,20 @@ function getToken(hint){return new Promise((res,rej)=>{
  if(!window.google)return rej(new Error('Google sign-in script not loaded. Check your connection.'));
  google.accounts.oauth2.initTokenClient({client_id:cid,scope:SC,hint,prompt:hint?'':'select_account consent',callback:r=>r.error?rej(new Error(r.error_description||r.error)):res(r),error_callback:e=>rej(new Error(e.type))}).requestAccessToken()})}
 async function quota(a){const q=(await api('https://www.googleapis.com/drive/v3/about?fields=storageQuota',a.token)).storageQuota;a.limit=+q.limit||0;a.usage=+q.usage}
-async function connect(hint){try{const r=await getToken(hint);
+async function connect(hint){if(renewing){toast('Renewing sign-in. Try again in a moment.');return}try{const r=await getToken(hint);
  if(!google.accounts.oauth2.hasGrantedAllScopes(r,...SC.split(' ')))throw new Error('Drive access was not granted. On the Google permission screen, tick the box for "See, edit, create and delete only the specific Google Drive files you use with this app", then try again.');
  const u=await api('https://www.googleapis.com/oauth2/v3/userinfo',r.access_token);let a=accts.find(x=>x.email===u.email);if(!a)accts.push(a={email:u.email});
  a.token=r.access_token;a.exp=Date.now()+r.expires_in*1000-60000;await quota(a);saveAccts();if(KEY&&VAULT)await putVault(a);await sync();toast('Connected '+u.email)}catch(e){toast(e.message,1)}}
+let renewing=false;
+async function renew(a,silent){if(renewing)return false;renewing=true;
+ try{const r=await getToken(a.email);if(!google.accounts.oauth2.hasGrantedAllScopes(r,...SC.split(' ')))throw new Error('Drive access was not granted.');
+  const u=await api('https://www.googleapis.com/oauth2/v3/userinfo',r.access_token);if(u.email!==a.email)throw new Error('Signed in as '+u.email+' instead of '+a.email+'.');
+  const was=ok(a);a.token=r.access_token;a.exp=Date.now()+r.expires_in*1000-60000;a.hint=false;await quota(a).catch(()=>{});saveAccts();
+  if(KEY&&VAULT)putVault(a).catch(()=>{});if(!was||!files.some(f=>f.acct===a.email))await sync();else render();return true}
+ catch(e){a.next=Date.now()+60000;if(silent&&!a.hint){a.hint=true;toast('Click anywhere to renew the sign-in for '+a.email+'.')}return false}
+ finally{renewing=false}}
+setInterval(()=>{if(!P.autoRenew||!cid||!window.google||renewing)return;const a=accts.find(x=>x.token&&Date.now()>x.exp-5*60e3&&x.silent!==x.exp);if(a){a.silent=a.exp;renew(a,true)}},30000);
+addEventListener('pointerdown',()=>{if(!P.autoRenew||!cid||renewing||!window.google)return;const a=accts.find(x=>(!x.token||Date.now()>x.exp-5*60e3)&&Date.now()>(x.next||0));if(a)renew(a,false)},true);
 async function sync(){const out=[];
  for(const a of accts.filter(ok)){let pt='';try{do{const j=await api(D+'?pageSize=1000&fields=nextPageToken,files(id,name,size,description,appProperties)&q='+encodeURIComponent("appProperties has { key='cs' and value='1' } and trashed=false")+(pt?'&pageToken='+pt:''),a.token);
   j.files.forEach(f=>{const p=f.appProperties||{},e=p.enc==='1';out.push({id:f.id,name:f.name,size:+f.size||0,dir:p.dir||'/',acct:a.email,enc:e,raw:e?(f.description||'').replace(/^cse1:/,''):'',osize:+f.size||0})});pt=j.nextPageToken}while(pt)}catch(e){toast(e.message,1)}}
@@ -269,9 +288,9 @@ async function resolve(){await Promise.all(files.filter(f=>f.enc).map(async f=>{
 const te=new TextEncoder(),td=new TextDecoder(),CH=4*1024*1024;
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function derive(pass,salt){const m=await crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function derive(pass,salt,ext=false){const m=await crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},ext,['encrypt','decrypt'])}
 async function sealS(obj){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,te.encode(JSON.stringify(obj)))),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return b64(o)}
-async function openS(s){const u=unb64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},KEY,u.subarray(12))))}
+async function openS(s,k=KEY){const u=unb64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},k,u.subarray(12))))}
 const aad=(i,last)=>{const a=new Uint8Array(5);new DataView(a.buffer).setUint32(0,i);a[4]=last?1:0;return a};
 async function encFile(f,cb){const h=new Uint8Array(4);new DataView(h.buffer).setUint32(0,CH);const parts=[te.encode('CSE1'),h],n=Math.max(1,Math.ceil(f.size/CH));
  for(let i=0;i<n;i++){const pt=await f.slice(i*CH,(i+1)*CH).arrayBuffer(),iv=crypto.getRandomValues(new Uint8Array(12));parts.push(iv,await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(i,i===n-1)},KEY,pt));if(cb)await cb((i+1)/n)}
@@ -281,18 +300,30 @@ async function decBlob(b,cb){const h=new Uint8Array(await b.slice(0,8).arrayBuff
  for(let i=0;i<n;i++){const s=8+i*step,u=new Uint8Array(await b.slice(s,Math.min(s+step,b.size)).arrayBuffer());parts.push(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12),additionalData:aad(i,i===n-1)},KEY,u.subarray(12)));if(cb)await cb((i+1)/n)}
  return new Blob(parts)}
 const VQ=encodeURIComponent("appProperties has { key='cs' and value='v' } and trashed=false");
-async function findVault(){for(const a of accts.filter(ok)){const j=await api(D+'?fields=files(id,appProperties)&q='+VQ,a.token);if(j.files[0])return j.files[0].appProperties}return null}
-async function putVault(a){const j=await api(D+'?fields=files(id)&q='+VQ,a.token);if(j.files.length)return;
- await api(D+'?fields=id',a.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'cloudshelf-vault',appProperties:{cs:'v',salt:VAULT.salt,chk:VAULT.chk}})})}
+const rev=p=>+(p&&p.rev)||0,rand=n=>crypto.getRandomValues(new Uint8Array(n));
+async function wrapVault(kek,mk,salt,r){const raw=await crypto.subtle.exportKey('raw',mk),iv=rand(12),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},kek,raw)),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return{ver:'2',rev:String(r),salt:b64(salt),wrap:b64(o)}}
+async function vaultKey(pass,p){const salt=unb64(p.salt);
+ try{if(p.ver==='2'){const kek=await derive(pass,salt),u=unb64(p.wrap);return await crypto.subtle.importKey('raw',await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},kek,u.subarray(12)),'AES-GCM',true,['encrypt','decrypt'])}
+  const k=await derive(pass,salt,true);if(await openS(p.chk,k)==='cloudshelf-ok')return k}catch(e){}
+ throw new Error('Wrong passphrase.')}
+async function findVault(){let best=null;for(const a of accts.filter(ok)){const j=await api(D+'?fields=files(id,appProperties)&q='+VQ,a.token);for(const f of j.files)if(!best||rev(f.appProperties)>rev(best))best=f.appProperties}if(best){best={...best};delete best.cs}return best}
+async function putVault(a){const j=await api(D+'?fields=files(id,appProperties)&q='+VQ,a.token),cur=j.files[0],props={cs:'v',...VAULT},H={'Content-Type':'application/json'};
+ if(!cur)return api(D+'?fields=id',a.token,{method:'POST',headers:H,body:JSON.stringify({name:'cloudshelf-vault',appProperties:props})});
+ if(rev(cur.appProperties)<rev(VAULT))await api(D+'/'+cur.id,a.token,{method:'PATCH',headers:H,body:JSON.stringify({appProperties:{...props,chk:null}})})}
 async function askUnlock(){if(KEY)return true;if(!accts.some(ok)){toast('Connect a Google account first.',1);return false}
- try{const v=VAULT||await findVault();
-  if(v){const r=await dlg({title:'Unlock encryption',msg:'Enter your encryption passphrase to read and write encrypted files.',fields:[{name:'p',label:'Passphrase',type:'password'}],ok:'Unlock'});if(!r)return false;
-   KEY=await derive(r.p,unb64(v.salt));let good=false;try{good=(await openS(v.chk))==='cloudshelf-ok'}catch(e){}if(!good){KEY=null;throw new Error('Wrong passphrase.')}VAULT={salt:v.salt,chk:v.chk}}
-  else{const r=await dlg({title:'Set up encryption',msg:'Choose a passphrase. <b>If you forget it, encrypted files cannot be recovered.</b> Nobody, including Google, can reset it.',fields:[{name:'p',label:'Passphrase (at least 10 characters)',type:'password'},{name:'p2',label:'Repeat passphrase',type:'password'}],ok:'Create'});if(!r)return false;
-   if(r.p.length<10)throw new Error('Use at least 10 characters.');if(r.p!==r.p2)throw new Error('Passphrases do not match.');
-   const salt=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(r.p,salt);VAULT={salt:b64(salt),chk:await sealS('cloudshelf-ok')}}
+ try{const v=(await findVault().catch(()=>null))||VAULT;
+  if(v){const r=await dlg({title:'Unlock encryption',msg:'Enter your encryption passphrase to read and write encrypted files.',fields:[{name:'p',label:'Passphrase',type:'password'}],ok:'Unlock'});if(!r)return false;KEY=await vaultKey(r.p,v);VAULT=v}
+  else{const r=await dlg({title:'Set up encryption',msg:'Choose a passphrase. <b>If you forget it, encrypted files cannot be recovered.</b> Nobody, including Google, can reset it.',fields:[{name:'p',label:'Passphrase (at least 9 characters)',type:'password'},{name:'p2',label:'Repeat passphrase',type:'password'}],ok:'Create'});if(!r)return false;
+   if(r.p.length<9)throw new Error('Use at least 9 characters.');if(r.p!==r.p2)throw new Error('Passphrases do not match.');
+   const salt=rand(16),kek=await derive(r.p,salt);KEY=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);VAULT=await wrapVault(kek,KEY,salt,1)}
   await Promise.all(accts.filter(ok).map(putVault));await resolve();render();toast('Encryption unlocked');return true}
- catch(e){toast(e.message,1);return false}}
+ catch(e){KEY=null;toast(e.message,1);return false}}
+async function changePass(){if(!await askUnlock())return;
+ const r=await dlg({title:'Change passphrase',msg:'Your files are not re-encrypted. The same file key is protected by the new passphrase. Accounts that are not connected keep the old passphrase until you reconnect them while unlocked.',fields:[{name:'o',label:'Current passphrase',type:'password'},{name:'p',label:'New passphrase (at least 9 characters)',type:'password'},{name:'p2',label:'Repeat new passphrase',type:'password'}],ok:'Change passphrase'});if(!r)return;
+ try{await vaultKey(r.o,VAULT);if(r.p.length<9)throw new Error('Use at least 9 characters.');if(r.p!==r.p2)throw new Error('The new passphrases do not match.');if(r.p===r.o)throw new Error('The new passphrase matches the current one.');
+  const salt=rand(16),kek=await derive(r.p,salt);VAULT=await wrapVault(kek,KEY,salt,rev(VAULT)+1);
+  const res=await Promise.allSettled(accts.filter(ok).map(putVault)),bad=res.filter(x=>x.status==='rejected').length,off=accts.filter(a=>!ok(a)).length;
+  toast('Passphrase changed'+(bad?'. '+bad+' account'+(bad>1?'s':'')+' could not be updated.':'')+(off?'. '+off+' disconnected account'+(off>1?'s':'')+' will update when reconnected.':''),!!bad)}catch(e){toast(e.message,1)}}
 async function lockNow(){KEY=null;await resolve();render();toast('Locked. Encrypted names are hidden.')}
 /* ---------- file operations ---------- */
 const tick=()=>new Promise(r=>setTimeout(r));
@@ -300,29 +331,101 @@ const fmtT=s=>s<1?'under 1s':s<60?Math.round(s)+'s':s<3600?Math.floor(s/60)+'m '
 function setX(x,st,p){if(x.st!==st||x.t0===undefined){x.st=st;x.t0=Date.now();x.p0=p;x.det=''}x.p=p}
 const etaOf=x=>{if(x.done||x.t0===undefined||x.p-x.p0<.01)return'';const rate=(x.p-x.p0)/((Date.now()-x.t0)/1000);if(!(rate>0))return'';const s=(1-x.p)/rate;return s<1?' · under 1s left':' · about '+fmtT(s)+' left'};
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
-async function upAll(fl){for(const f of fl)await up(f).catch(e=>toast(f.name+': '+e.message,1))}
-async function up(f){const enc=P.encDefault;if(enc&&!await askUnlock())throw new Error('Unlock encryption first, or turn off Encrypt.');
+const joinDir=(base,rel)=>'/'+[...base.split('/'),...String(rel).split('/')].filter(Boolean).join('/');
+const readAll=rd=>new Promise((res,rej)=>{const out=[],next=()=>rd.readEntries(b=>b.length?(out.push(...b),next()):res(out),rej);next()});
+async function walk(en,rel,base,acc){if(en.isFile){const f=await new Promise((s,j)=>en.file(s,j));acc.files.push({file:f,dir:joinDir(base,rel)})}
+ else if(en.isDirectory){const p=rel?rel+'/'+en.name:en.name;acc.dirs.add(joinDir(base,p));for(const c of await readAll(en.createReader()))await walk(c,p,base,acc)}}
+const fromInput=(list,base)=>[...list].map(f=>({file:f,dir:joinDir(base,(f.webkitRelativePath||'').split('/').slice(0,-1).join('/'))}));
+async function upAll(fl){const base=cwd;let ok_=0,bad=0;
+ for(const it of fl){const f=it.file||it;try{await up(f,it.dir||base);ok_++}catch(e){bad++;toast(f.name+': '+e.message,1)}}
+ await sync();if(ok_&&fl.length>1)toast('Uploaded '+ok_+' of '+fl.length+' files'+(bad?' ('+bad+' failed)':''),!!bad)}
+async function up(f,dir){dir=dir||cwd;const enc=P.encDefault;if(enc&&!await askUnlock())throw new Error('Unlock encryption first, or turn off Encrypt.');
  const x={name:f.name,acct:'',p:0,kind:'up'};setX(x,'Preparing',0);xfers.push(x);if(!P.botOpen){P.botOpen=true;savePrefs()}render();
  try{let body=f;if(enc){setX(x,'Encrypting',0);renderBottom();body=await encFile(f,async p=>{setX(x,'Encrypting',p);renderBottom();await tick()})}const size=body.size;
   const c=accts.filter(ok).filter(a=>free(a)>=size).sort((a,b)=>free(b)-free(a))[0];
   if(!c)throw new Error(accts.some(ok)?'No connected account has '+fmt(size)+' free.':'Connect a Google account first.');
   x.acct=c.email;setX(x,'Uploading',0);renderBottom();
-  const md=enc?{name:'cs-'+rnd()+'.bin',description:'cse1:'+await sealS({n:f.name,d:cwd,s:f.size,t:f.type}),appProperties:{cs:'1',enc:'1'}}:{name:f.name,appProperties:{cs:'1',dir:cwd}};
+  const md=enc?{name:'cs-'+rnd()+'.bin',description:'cse1:'+await sealS({n:f.name,d:dir,s:f.size,t:f.type}),appProperties:{cs:'1',enc:'1'}}:{name:f.name,appProperties:{cs:'1',dir:dir}};
   const s=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id',c.token,{method:'POST',raw:1,headers:{'Content-Type':'application/json','X-Upload-Content-Type':enc?'application/octet-stream':(f.type||'application/octet-stream'),'X-Upload-Content-Length':size},body:JSON.stringify(md)});
   await new Promise((res,rej)=>{const r=new XMLHttpRequest();r.open('PUT',s.headers.get('Location'));r.upload.onprogress=e=>{setX(x,'Uploading',e.loaded/e.total);x.det=fmt(e.loaded)+' of '+fmt(e.total);renderBottom()};
    r.onload=()=>r.status<300?res():rej(new Error('Upload failed ('+r.status+')'));r.onerror=()=>rej(new Error('Network error during upload'));r.send(body)});
-  c.usage+=size;saveAccts();x.st='Done';x.p=1;x.det='';await sync()}
+  c.usage+=size;saveAccts();x.st='Done';x.p=1;x.det=''}
  catch(e){x.st='Failed: '+e.message;throw e}finally{x.done=true;renderBottom();renderStatus()}}
 const fileOf=id=>files.find(f=>f.id===id);
-async function dl(f){if(f.locked&&!await askUnlock())return;
- const x={name:f.name,acct:f.acct,p:0,kind:'down'};setX(x,'Downloading',0);xfers.push(x);if(!P.botOpen){P.botOpen=true;savePrefs()}render();toast('Download started. Progress is in the Transfers panel.');
- try{const r=await api(D+'/'+f.id+'?alt=media',tok(f.acct).token,{raw:1});const tot=+r.headers.get('Content-Length')||f.size||0,rd=r.body.getReader(),parts=[];let got=0,lastT=0;
-  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;setX(x,'Downloading',tot?Math.min(1,got/tot):0);x.det=fmt(got)+(tot?' of '+fmt(tot):'');if(Date.now()-lastT>150){lastT=Date.now();renderBottom();await tick()}}
-  let b=new Blob(parts);parts.length=0;
-  if(f.enc){setX(x,'Decrypting',0);renderBottom();await tick();b=await decBlob(b,async p=>{setX(x,'Decrypting',p);x.det=fmt(Math.round(p*f.size))+' of '+fmt(f.size);renderBottom();await tick()})}
-  setX(x,'Saving',1);renderBottom();const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9e4);
+const STREAM_MIN=64*1024*1024;
+function newX(name,acct,kind){const x={name,acct,p:0,kind};setX(x,'Starting',0);xfers.push(x);if(!P.botOpen){P.botOpen=true;savePrefs()}render();return x}
+function saveBlob(b,name){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9e4)}
+async function pickSave(name){try{return await showSaveFilePicker({suggestedName:name})}catch(e){return e&&e.name==='AbortError'?false:null}}
+async function getBlob(f,x,lab){const r=await api(D+'/'+f.id+'?alt=media',tok(f.acct).token,{raw:1}),tot=f.size||+r.headers.get('Content-Length')||0,rd=r.body.getReader(),parts=[];let got=0,lastT=0;
+ for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;setX(x,lab||'Downloading',tot?Math.min(1,got/tot):0);x.det=fmt(got)+(tot?' of '+fmt(tot):'');if(Date.now()-lastT>150){lastT=Date.now();renderBottom();await tick()}}
+ let b=new Blob(parts);parts.length=0;
+ if(f.enc){setX(x,'Decrypting',0);renderBottom();await tick();b=await decBlob(b,async p=>{setX(x,'Decrypting',p);x.det=fmt(Math.round(p*f.size))+' of '+fmt(f.size);renderBottom();await tick()})}
+ return b}
+async function streamSave(f,x,handle){const r=await api(D+'/'+f.id+'?alt=media',tok(f.acct).token,{raw:1}),tot=f.size||+r.headers.get('Content-Length')||0,w=await handle.createWritable(),rd=r.body.getReader();
+ let got=0,lastT=0,pieces=[],plen=0,state=f.enc?0:1,step=0,n=0,i=0;
+ const take=k=>{const o=new Uint8Array(k);let q=0;while(q<k){const p=pieces[0],need=k-q;if(p.length<=need){o.set(p,q);q+=p.length;pieces.shift()}else{o.set(p.subarray(0,need),q);pieces[0]=p.subarray(need);q+=need}}plen-=k;return o};
+ try{for(;;){const{done,value}=await rd.read();
+   if(value){got+=value.length;if(!f.enc)await w.write(value);else{pieces.push(value);plen+=value.length}}
+   if(f.enc)for(;;){if(state===0){if(plen<8)break;const hd=take(8);if(td.decode(hd.subarray(0,4))!=='CSE1')throw new Error('Not a CloudShelf encrypted file.');step=new DataView(hd.buffer).getUint32(4)+28;n=Math.max(1,Math.ceil((tot-8)/step));state=1;continue}
+    if(i>=n)break;const last=i===n-1,need=last?tot-8-i*step:step;if(plen<need)break;const u=take(need);await w.write(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12),additionalData:aad(i,last)},KEY,u.subarray(12)));i++}
+   setX(x,'Saving to disk',tot?Math.min(1,got/tot):0);x.det=fmt(got)+(tot?' of '+fmt(tot):'');if(Date.now()-lastT>150){lastT=Date.now();renderBottom();await tick()}
+   if(done)break}
+  if(f.enc&&i!==n)throw new Error('The download ended early.');await w.close()}
+ catch(e){try{await w.abort()}catch(_){}throw e}}
+async function dl(f){const big=P.stream!==false&&window.showSaveFilePicker&&f.size>=STREAM_MIN;let handle=null;
+ if(!f.locked&&big){handle=await pickSave(f.name);if(handle===false)return}
+ if(f.locked){if(!await askUnlock())return;f=fileOf(f.id)||f;if(big){handle=await pickSave(f.name);if(handle===false)return}}
+ const x=newX(f.name,f.acct,'down');if(!handle)toast('Download started. Progress is in the Transfers panel.');
+ try{if(handle){await streamSave(f,x,handle);toast('Saved '+f.name)}else{const b=await getBlob(f,x);setX(x,'Saving',1);renderBottom();saveBlob(b,f.name)}
   x.st='Done';x.p=1;x.det=''}
  catch(e){x.st='Failed: '+e.message;toast(e.message,1)}finally{x.done=true;renderBottom();renderStatus()}}
+/* zip (store only, no compression) */
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=(u,c=0)=>{c=~c;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return~c>>>0};
+async function crcBlob(b){let c=0;for(let i=0;i<b.size;i+=4194304){c=crc32(new Uint8Array(await b.slice(i,i+4194304).arrayBuffer()),c);await tick()}return c}
+const dosDT=()=>{const d=new Date();return[(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate()]};
+async function zipFiles(items,zname){if(!items.length)return toast('Nothing to zip.',1);
+ const big=P.stream!==false&&window.showSaveFilePicker&&items.reduce((s,i)=>s+i.f.osize,0)>=STREAM_MIN;let handle=null;
+ if(big){handle=await pickSave(zname);if(handle===false)return}
+ const x=newX(zname,'zip','down'),total=items.length,w=handle?await handle.createWritable():null,parts=[],cd=[];let off=0;
+ const out=async u=>{if(w)await w.write(u);else parts.push(u)};
+ try{for(let k=0;k<total;k++){const{f,path}=items[k];setX(x,'Zipping',k/total);x.det='file '+(k+1)+' of '+total+': '+f.name;renderBottom();await tick();
+   const b=await getBlob(f,{name:f.name,p:0});if(b.size>0xFFFFFFFF)throw new Error(f.name+' is larger than 4 GB, which the zip writer does not support.');
+   const crc=await crcBlob(b),nm=te.encode(path),[t,d]=dosDT(),hd=new Uint8Array(30+nm.length),v=new DataView(hd.buffer);
+   v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint16(10,t,true);v.setUint16(12,d,true);v.setUint32(14,crc,true);v.setUint32(18,b.size,true);v.setUint32(22,b.size,true);v.setUint16(26,nm.length,true);hd.set(nm,30);
+   await out(hd);await out(b);cd.push({nm,crc,size:b.size,off,t,d});off+=hd.length+b.size;if(off>0xFFFFFFFF)throw new Error('The zip would be larger than 4 GB, which is not supported yet.')}
+  const cs=off;for(const e of cd){const c=new Uint8Array(46+e.nm.length),v=new DataView(c.buffer);v.setUint32(0,0x02014b50,true);v.setUint16(4,20,true);v.setUint16(6,20,true);v.setUint16(8,0x0800,true);v.setUint16(12,e.t,true);v.setUint16(14,e.d,true);v.setUint32(16,e.crc,true);v.setUint32(20,e.size,true);v.setUint32(24,e.size,true);v.setUint16(28,e.nm.length,true);v.setUint32(42,e.off,true);c.set(e.nm,46);await out(c);off+=c.length}
+  const en=new Uint8Array(22),ev=new DataView(en.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,cd.length,true);ev.setUint16(10,cd.length,true);ev.setUint32(12,off-cs,true);ev.setUint32(16,cs,true);await out(en);
+  if(w)await w.close();else saveBlob(new Blob(parts,{type:'application/zip'}),zname);
+  x.st='Done';x.p=1;x.det='';toast('Zip ready: '+zname)}
+ catch(e){if(w)try{await w.abort()}catch(_){}x.st='Failed: '+e.message;toast(e.message,1)}finally{x.done=true;renderBottom();renderStatus()}}
+const uniq=(set,p)=>{let q=p,n=2;while(set.has(q)){q=p.replace(/(\.[^./]*)?$/,' ('+n+')$1');n++}set.add(q);return q};
+async function downloadFolder(path){if(!KEY&&files.some(f=>f.locked))await askUnlock();
+ const root=path.split('/').filter(Boolean).pop()||'GDrive',used=new Set(),fl=files.filter(f=>!f.locked&&(path==='/'||f.dir===path||f.dir.startsWith(path+'/')));
+ const items=fl.map(f=>({f,path:uniq(used,(root+(path==='/'?'':f.dir.slice(path.length))+'/'+f.name).replace(/^\/+/,''))}));
+ if(!items.length)return toast('That folder has no files to download.',1);zipFiles(items,root+'.zip')}
+async function zipSelection(){const fl=[...SS].map(fileOf).filter(Boolean);if(fl.some(f=>f.locked)&&!await askUnlock())return;const used=new Set();zipFiles(fl.map(f=>({f,path:uniq(used,f.name)})),'GDrive files.zip')}
+/* previews */
+const PV={img:'png jpg jpeg gif webp bmp svg avif ico',pdf:'pdf',txt:'txt md json csv tsv log xml html htm css js mjs ts tsx jsx yaml yml ini toml sh py sql conf',aud:'mp3 wav ogg m4a flac aac',vid:'mp4 webm mov m4v ogv'},PV_MAX=100*1024*1024;
+const MT={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',svg:'image/svg+xml',avif:'image/avif',ico:'image/x-icon',pdf:'application/pdf',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',flac:'audio/flac',aac:'audio/aac',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/mp4',ogv:'video/ogg'};
+const pvKind=f=>{if(f.locked)return null;const e=ext(f.name);for(const k in PV)if(PV[k].split(' ').includes(e))return k;return null};
+let PVs=[],PVi=0,PVurl=null,pvTok=0;
+async function openPreview(f){if(f.locked&&!await askUnlock())return;f=fileOf(f.id)||f;if(!pvKind(f))return dl(f);
+ PVs=$$('#list [data-id]').map(r=>fileOf(r.dataset.id)).filter(x=>x&&pvKind(x));PVi=Math.max(0,PVs.findIndex(x=>x.id===f.id));if(!PVs.length)PVs=[f];
+ const d=$('#pv');if(!d.open)d.showModal();showPv()}
+async function showPv(){const f=PVs[PVi],k=pvKind(f),body=$('#pv-body'),tk=++pvTok;
+ $('#pv-title').textContent=f.name;$('#pv-pos').textContent=(PVi+1)+' of '+PVs.length+' · '+fmt(f.osize)+(f.enc?' · decrypted in memory':'');
+ if(PVurl){URL.revokeObjectURL(PVurl);PVurl=null}body.textContent='';const msg=t=>{const p=document.createElement('p');p.className='mut';p.textContent=t;body.replaceChildren(p)};msg('Loading preview…');
+ if(f.osize>PV_MAX)return msg('This file is too large to preview ('+fmt(f.osize)+'). Download it instead.');
+ try{const b=await getBlob(f,{name:f.name,p:0});if(tk!==pvTok)return;
+  if(k==='txt'){const pre=document.createElement('pre');pre.textContent=await b.slice(0,262144).text();body.replaceChildren(pre);if(b.size>262144){const n=document.createElement('p');n.className='mut';n.textContent='Showing the first 256 KB.';body.append(n)}return}
+  PVurl=URL.createObjectURL(new Blob([b],{type:MT[ext(f.name)]||'application/octet-stream'}));
+  const el=document.createElement(k==='img'?'img':k==='pdf'?'iframe':k==='aud'?'audio':'video');el.src=PVurl;if(k==='aud'||k==='vid')el.controls=true;if(k==='img')el.alt=f.name;if(k==='pdf')el.title=f.name;body.replaceChildren(el)}
+ catch(e){if(tk===pvTok)msg('Could not load the preview: '+e.message)}}
+const pvGo=n=>{if(PVs.length>1){PVi=(PVi+n+PVs.length)%PVs.length;showPv()}};
+$('#pv-prev').onclick=()=>pvGo(-1);$('#pv-next').onclick=()=>pvGo(1);$('#pv-x').onclick=()=>$('#pv').close();$('#pv-dl').onclick=()=>dl(PVs[PVi]);
+$('#pv').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();pvGo(1)}else if(e.key==='ArrowLeft'){e.preventDefault();pvGo(-1)}});
+$('#pv').addEventListener('close',()=>{pvTok++;if(PVurl){URL.revokeObjectURL(PVurl);PVurl=null}$('#pv-body').replaceChildren()});
 const patch=(f,body)=>api(D+'/'+f.id,tok(f.acct).token,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 async function setMeta(f,n,d){if(f.enc)await patch(f,{description:'cse1:'+await sealS({n,d,s:f.osize,t:f.mime})});else await patch(f,{name:n,appProperties:{dir:d}})}
 async function ren(f){if(f.locked&&!await askUnlock())return;const r=await dlg({title:'Rename file',fields:[{name:'n',label:'Name',value:f.name}],ok:'Rename'});if(!r||!r.n||r.n===f.name)return;try{await setMeta(f,r.n,f.dir);await sync();toast('Renamed')}catch(e){toast(e.message,1)}}
@@ -333,7 +436,7 @@ async function rm(f){if(P.confirmDel){const r=await dlg({title:'Delete file?',ms
 const selAll=()=>{$$('#list [data-id]').forEach(r=>SS.add(r.dataset.id));if(SS.size===1)sel=[...SS][0];render()};
 const clearSel=()=>{SS.clear();sel=null;render()};
 function renderBulk(){const el=$('#bulk'),fl=[...SS].map(fileOf).filter(Boolean);el.hidden=!fl.length;
- el.innerHTML=fl.length?'<b>'+fl.length+' selected</b><span class="mut">'+fmt(fl.reduce((s,f)=>s+f.osize,0))+'</span><span class="grow"></span><button data-b="all">Select all</button><button data-b="mv">Move</button><button class="dng" data-b="rm">Delete</button><button data-b="clr">Clear</button>':''}
+ el.innerHTML=fl.length?'<b>'+fl.length+' selected</b><span class="mut">'+fmt(fl.reduce((s,f)=>s+f.osize,0))+'</span><span class="grow"></span><button data-b="all">Select all</button><button data-b="zip">Zip</button><button data-b="mv">Move</button><button class="dng" data-b="rm">Delete</button><button data-b="clr">Clear</button>':''}
 async function bulkDelete(){const fl=[...SS].map(fileOf).filter(Boolean);if(!fl.length)return;
  const r=await dlg({title:'Delete '+fl.length+' file'+(fl.length>1?'s':'')+'?',msg:'They will be permanently deleted from Google Drive ('+fmt(fl.reduce((s,f)=>s+f.osize,0))+'). This cannot be undone.'+(fl.length<=6?'<br><br>'+fl.map(f=>esc(f.name)).join('<br>'):''),ok:'Delete '+fl.length,danger:true});if(!r)return;
  let n=0;const bad=[];for(const f of fl){toast('Deleting '+(n+bad.length+1)+' of '+fl.length+'…');
@@ -344,7 +447,7 @@ async function bulkMove(){const fl=[...SS].map(fileOf).filter(Boolean);if(!fl.le
  const d='/'+r.d.split('/').filter(Boolean).join('/');let n=0;const bad=[];
  for(const f0 of fl){const f=fileOf(f0.id)||f0;toast('Moving '+(n+bad.length+1)+' of '+fl.length+'…');try{await setMeta(f,f.name,d);n++}catch(e){bad.push(e.message)}}
  SS.clear();sel=null;await sync();toast(bad.length?'Moved '+n+'. '+bad.length+' failed: '+bad[0]:'Moved '+n+' files',!!bad.length)}
-$('#bulk').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;({all:selAll,mv:bulkMove,rm:bulkDelete,clr:clearSel})[b.dataset.b]()});
+$('#bulk').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;({all:selAll,zip:zipSelection,mv:bulkMove,rm:bulkDelete,clr:clearSel})[b.dataset.b]()});
 $('#selall').onclick=selAll;
 async function mkdir(){const r=await dlg({title:'New folder',fields:[{name:'n',label:'Name'}],ok:'Create'});if(!r||!r.n)return;const p=(cwd==='/'?'':cwd)+'/'+r.n.replace(/\//g,'-');if(!extra.includes(p))extra.push(p);LS('cs_dirs',extra);go(p)}
 async function dropAcct(e){const r=await dlg({title:'Remove account?',msg:esc(e)+' is removed from GDrive. Its files stay in that Drive.',ok:'Remove',danger:true});if(r){accts=accts.filter(a=>a.email!==e);saveAccts();sync()}}
@@ -368,23 +471,23 @@ function renderSide(){const el=$('#sidein'),sec=P.section;$$('#rail [data-sec]')
   '<div class="ac"><button class="p" data-act="connect">Add Google account</button></div><div class="ac"><b>Encryption</b><p class="mut" style="margin:4px 0 8px">'+(KEY?'Unlocked. New uploads can be encrypted.':'Locked. Encrypted file names are hidden.')+'</p><button data-act="vault">'+(KEY?'Lock now':'Unlock or set up')+'</button></div>'}}
 function renderList(){const af=document.activeElement&&document.activeElement.closest?document.activeElement.closest('#list .r')?.dataset.id:null,q=fold(query.trim()),ds=q?[]:dirsOf().filter(d=>par(d)===cwd),fl=(q?files.filter(f=>fold(f.name).includes(q)):files.filter(f=>f.dir===cwd)).sort((a,b)=>a.name.localeCompare(b.name));
  let acc='',cr='<a data-go="/">All files</a>';if(!q)cwd.split('/').filter(Boolean).forEach(x=>{acc+='/'+x;cr+=' / <a data-go="'+esc(acc)+'">'+esc(x)+'</a>'});$('#crumbs').innerHTML=q?'Search results for “'+esc(query.trim())+'”':cr;
- $('#list').innerHTML=ds.length+fl.length?ds.map(d=>'<div class="r" role="option" tabindex="0" data-go="'+esc(d)+'"><span class="cbs"></span><span>📁</span><span class="nm">'+esc(d.split('/').pop())+'</span></div>').join('')+
+ $('#list').innerHTML=ds.length+fl.length?ds.map(d=>'<div class="r" role="option" tabindex="0" data-go="'+esc(d)+'"><span class="cbs"></span><span>📁</span><span class="nm">'+esc(d.split('/').pop())+'</span><button class="dz" data-zip="'+esc(d)+'" title="Download this folder as a zip" aria-label="Download folder as zip">Zip</button></div>').join('')+
   fl.map(f=>'<div class="r" role="option" tabindex="0" data-id="'+f.id+'" aria-selected="'+SS.has(f.id)+'"><input type="checkbox" class="cb" tabindex="-1" aria-label="Select file"'+(SS.has(f.id)?' checked':'')+'><span>'+(f.enc?'🔒':'📄')+'</span><span class="nm">'+esc(f.name)+(P.showAcct?'<br><small>'+esc(f.acct)+(q?' · '+esc(f.dir):'')+'</small>':'')+'</span><small>'+fmt(f.osize)+'</small></div>').join('')
   :'<div class="empty">'+(q?'No files match “'+esc(query.trim())+'”.':accts.some(ok)?'This folder is empty. Drop files here or press Upload.':accts.length?'Reconnect your account to see files.':'Add a Google account, then drop files here.')+'</div>';if(af){const n=$('#list [data-id="'+af+'"]');if(n)n.focus()}renderBulk()}
 function renderProps(){const el=$('#props'),f=fileOf(sel);el.classList.toggle('closed',!P.propOpen);$('#hp').hidden=!P.propOpen||innerWidth<=900;
  const mm=[...SS].map(fileOf).filter(Boolean);
- if(mm.length>1){el.innerHTML='<div class="bh"><b>Details</b><button data-act="pclose" aria-label="Close details">×</button></div><div class="pb"><h3 style="margin-top:0">'+mm.length+' files selected</h3><dl><dt>Total size</dt><dd>'+fmt(mm.reduce((s,x)=>s+x.osize,0))+'</dd><dt>Encrypted</dt><dd>'+mm.filter(x=>x.enc).length+' of '+mm.length+'</dd><dt>Accounts</dt><dd>'+new Set(mm.map(x=>x.acct)).size+'</dd></dl></div><div class="pf"><button data-act="bmv">Move</button><button class="dng" data-act="brm">Delete</button><button data-act="clr">Clear selection</button></div>';return}
- el.innerHTML='<div class="bh"><b>Details</b><button data-act="pclose" aria-label="Close details">×</button></div>'+(f?'<div class="pb"><h3 style="margin-top:0;word-break:break-word">'+esc(f.name)+'</h3><dl><dt>Size</dt><dd>'+fmt(f.osize)+'</dd><dt>Folder</dt><dd>'+esc(f.dir)+'</dd><dt>Account</dt><dd>'+esc(f.acct)+'</dd><dt>Protection</dt><dd>'+(f.enc?(f.locked?'🔒 Encrypted (locked)':'🔒 Encrypted, AES-256-GCM'):'Not encrypted')+'</dd></dl></div><div class="pf"><button class="p" data-act="dl">Download</button>'+(editable(f)?'<button data-act="edit">Edit</button>':'')+'<button data-act="ren">Rename</button><button data-act="mv">Move</button><button class="dng" data-act="rm">Delete</button></div>':'<div class="pb mut">Select a file to see its details.</div>')}
+ if(mm.length>1){el.innerHTML='<div class="bh"><b>Details</b><button data-act="pclose" aria-label="Close details">×</button></div><div class="pb"><h3 style="margin-top:0">'+mm.length+' files selected</h3><dl><dt>Total size</dt><dd>'+fmt(mm.reduce((s,x)=>s+x.osize,0))+'</dd><dt>Encrypted</dt><dd>'+mm.filter(x=>x.enc).length+' of '+mm.length+'</dd><dt>Accounts</dt><dd>'+new Set(mm.map(x=>x.acct)).size+'</dd></dl></div><div class="pf"><button data-act="bzip">Download zip</button><button data-act="bmv">Move</button><button class="dng" data-act="brm">Delete</button><button data-act="clr">Clear selection</button></div>';return}
+ el.innerHTML='<div class="bh"><b>Details</b><button data-act="pclose" aria-label="Close details">×</button></div>'+(f?'<div class="pb"><h3 style="margin-top:0;word-break:break-word">'+esc(f.name)+'</h3><dl><dt>Size</dt><dd>'+fmt(f.osize)+'</dd><dt>Folder</dt><dd>'+esc(f.dir)+'</dd><dt>Account</dt><dd>'+esc(f.acct)+'</dd><dt>Protection</dt><dd>'+(f.enc?(f.locked?'🔒 Encrypted (locked)':'🔒 Encrypted, AES-256-GCM'):'Not encrypted')+'</dd></dl></div><div class="pf">'+(pvKind(f)?'<button data-act="pv">Preview</button>':'')+'<button class="p" data-act="dl">Download</button>'+(editable(f)?'<button data-act="edit">Edit</button>':'')+'<button data-act="ren">Rename</button><button data-act="mv">Move</button><button class="dng" data-act="rm">Delete</button></div>':'<div class="pb mut">Select a file to see its details.</div>')}
 function renderBottom(){const b=$('#bottom');document.documentElement.style.setProperty('--bot-h',P.botOpen?P.bot+'px':'0px');$('#hb').hidden=!P.botOpen;
  b.innerHTML=P.botOpen?'<div class="bh"><b>Transfers</b><button data-act="bclose" aria-label="Close transfers">×</button></div>'+(xfers.length?xfers.slice().reverse().map(x=>'<div class="xf"><b>'+(x.kind==='down'?'↓ ':'↑ ')+esc(x.name)+'</b> <span class="mut">'+esc(x.acct)+' · '+esc(x.st)+(x.done?'':' '+Math.round(x.p*100)+'%')+(x.det?' · '+esc(x.det):'')+etaOf(x)+'</span><progress max="1" value="'+x.p+'"></progress></div>').join(''):'<div class="empty">No transfers yet.</div>'):''}
 /* ---------- events ---------- */
 function openProps(){if(!P.propOpen){P.propOpen=true;savePrefs()}}
-$('#list').addEventListener('click',e=>{const r=e.target.closest('.r');if(!r)return;if(r.dataset.go)return go(r.dataset.go);const id=r.dataset.id,vis=$$('#list [data-id]').map(x=>x.dataset.id);
+$('#list').addEventListener('click',e=>{const z=e.target.closest('[data-zip]');if(z)return downloadFolder(z.dataset.zip);const r=e.target.closest('.r');if(!r)return;if(r.dataset.go)return go(r.dataset.go);const id=r.dataset.id,vis=$$('#list [data-id]').map(x=>x.dataset.id);
  if(e.shiftKey&&sel&&vis.includes(sel)){const a=vis.indexOf(sel),b=vis.indexOf(id);SS.clear();vis.slice(Math.min(a,b),Math.max(a,b)+1).forEach(i=>SS.add(i))}
  else if(e.ctrlKey||e.metaKey||e.target.closest('.cb')){SS.has(id)?SS.delete(id):SS.add(id);sel=id}
  else{SS.clear();SS.add(id);sel=id}
  if(SS.size===1){sel=[...SS][0];openProps()}else if(!SS.size)sel=null;render()});
-$('#list').addEventListener('dblclick',e=>{const r=e.target.closest('[data-id]');if(r)dl(fileOf(r.dataset.id))});
+$('#list').addEventListener('dblclick',e=>{const r=e.target.closest('[data-id]');if(r)openPreview(fileOf(r.dataset.id))});
 $('#list').addEventListener('keydown',e=>{const rows=$$('#list .r'),i=rows.indexOf(document.activeElement);if(i<0)return;const cur=document.activeElement,f=fileOf(cur.dataset.id),mod=e.ctrlKey||e.metaKey;
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=rows[Math.max(0,Math.min(rows.length-1,i+(e.key==='ArrowDown'?1:-1)))];
   if(e.shiftKey&&n.dataset.id){const id=n.dataset.id;if(cur.dataset.id)SS.add(cur.dataset.id);SS.add(id);sel=id;render();$('#list [data-id="'+id+'"]')?.focus()}else n.focus()}
@@ -396,22 +499,30 @@ $('#list').addEventListener('keydown',e=>{const rows=$$('#list .r'),i=rows.index
  else if(f&&e.key==='F2'){e.preventDefault();ren(f)}
  else if(f&&(e.key==='m'||e.key==='M')){SS.size>1?bulkMove():mv(f)}
  else if(e.key==='Delete'){if(SS.size>1)bulkDelete();else{const t=SS.size?fileOf([...SS][0]):f;if(t)rm(t)}}
- else if(f&&(e.key==='e'||e.key==='E'))openEdit(f)});
+ else if(f&&(e.key==='p'||e.key==='P'))openPreview(f);else if(f&&(e.key==='e'||e.key==='E'))openEdit(f)});
 $('#crumbs').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a)go(a.dataset.go)});
 $('#sidein').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='setup')openSettings('accounts');else if(a==='connect')connect();else if(a==='upload')$('#file').click();else if(a==='reconnect')connect(b.dataset.e);else if(a==='remove')dropAcct(b.dataset.e);else if(a==='vault')KEY?lockNow():askUnlock()});
-$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,f=fileOf(sel);if(a==='pclose'){P.propOpen=false;savePrefs();render()}else if(a==='brm')bulkDelete();else if(a==='bmv')bulkMove();else if(a==='clr')clearSel();else if(f){({dl,ren,mv,rm,edit:openEdit})[a](f)}});
+$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,f=fileOf(sel);if(a==='pclose'){P.propOpen=false;savePrefs();render()}else if(a==='bzip')zipSelection();else if(a==='brm')bulkDelete();else if(a==='bmv')bulkMove();else if(a==='clr')clearSel();else if(f){({dl,ren,mv,rm,edit:openEdit,pv:openPreview})[a](f)}});
 $('#bottom').addEventListener('click',e=>{if(e.target.closest('[data-act=bclose]')){P.botOpen=false;savePrefs();render()}});
 $('#st-x').onclick=()=>{P.botOpen=!P.botOpen;savePrefs();render()};
 $('#bprops').onclick=()=>{P.propOpen=!P.propOpen;savePrefs();render()};
 $('#bvault').onclick=()=>KEY?lockNow():askUnlock();$('#newdir').onclick=mkdir;
 $('#encchk').onchange=e=>{P.encDefault=e.target.checked;savePrefs();if(P.encDefault&&!KEY)askUnlock().then(o=>{if(!o){P.encDefault=false;savePrefs();renderStatus()}})};
 $('#file').onchange=e=>{upAll([...e.target.files]);e.target.value=''};
+$('#dirfile').onchange=e=>{const l=fromInput(e.target.files,cwd);e.target.value='';if(!l.length)return toast('That folder has no files.',1);toast('Uploading '+l.length+' files…');upAll(l)};
 $('#q').addEventListener('input',e=>{query=e.target.value;SS.clear();sel=null;render()});$('#q').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';query='';renderList()}});
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;if(P.section===b.dataset.sec)P.sideOpen=!P.sideOpen;else{P.section=b.dataset.sec;P.sideOpen=true}savePrefs();renderSide()});
 $('#mainarea').addEventListener('click',e=>{if(innerWidth<=900&&P.propOpen&&!e.target.closest('.r')&&!e.target.closest('#props')){P.propOpen=false;renderProps()}});
 let dc=0;addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Files')){dc++;$('#drop').hidden=false}});addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('#drop').hidden=true}});
-addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').hidden=true;if(e.dataTransfer.files.length)upAll([...e.dataTransfer.files])});
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').hidden=true;const dt=e.dataTransfer,base=cwd;
+ const ens=[...(dt.items||[])].map(i=>i.kind==='file'&&i.webkitGetAsEntry?i.webkitGetAsEntry():null).filter(Boolean);
+ if(!ens.length){if(dt.files.length)upAll([...dt.files]);return}
+ (async()=>{const acc={files:[],dirs:new Set()};toast('Reading dropped items…');
+  try{for(const en of ens)await walk(en,'',base,acc)}catch(err){return toast('Could not read the folder: '+err.message,1)}
+  let added=false;acc.dirs.forEach(d=>{if(!extra.includes(d)){extra.push(d);added=true}});if(added){LS('cs_dirs',extra);render()}
+  if(!acc.files.length)return toast(acc.dirs.size?'Folder added. It has no files to upload.':'Nothing to upload.');
+  toast('Uploading '+acc.files.length+' file'+(acc.files.length>1?'s':'')+(acc.dirs.size?' in '+acc.dirs.size+' folder'+(acc.dirs.size>1?'s':''):'')+'…');upAll(acc.files)})()});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#settings').open){e.preventDefault();$('#q').focus()}});
 /* ---------- resizable panels ---------- */
 function resizer(h,{prop,min,max,def,axis,sign,key,open}){const root=document.documentElement,inc=axis==='x'?(sign>0?'ArrowRight':'ArrowLeft'):'ArrowUp',dec=axis==='x'?(sign>0?'ArrowLeft':'ArrowRight'):'ArrowDown';
@@ -435,7 +546,7 @@ const chk=(id,cur,t)=>'<div class="tg"><input type="checkbox" id="'+id+'"'+(cur?
 const buildText=()=>BUILD_STAMP!=='unknown'?'Build '+BUILD_STAMP:'Build unknown · v'+BUILD_VERSION+' ('+BUILD_NOTE+')';
 function buildPanels(){const hc=(a,b)=>'<div class="cbg">'+'</div>';
  return{
- general:'<h3>General</h3>'+row('s-del','Confirm before deleting','Ask first when you delete a file from Google Drive.','delete remove confirm warning',chk('s-del',P.confirmDel,'Ask before deleting'))+row('s-acct','Show account under file names','Shows which Google account holds each file.','account email owner list',chk('s-acct',P.showAcct,'Show account')),
+ general:'<h3>General</h3>'+row('s-del','Confirm before deleting','Ask first when you delete a file from Google Drive.','delete remove confirm warning',chk('s-del',P.confirmDel,'Ask before deleting'))+row('s-acct','Show account under file names','Shows which Google account holds each file.','account email owner list',chk('s-acct',P.showAcct,'Show account'))+row('s-str','Stream large downloads to disk','Saves files over 64 MB straight to a file you choose, so memory is not a limit. Works in Chrome and Edge. Other browsers use the in-memory method.','download stream disk large memory zip',chk('s-str',P.stream,'Stream large files')),
  appearance:'<h3>Appearance</h3>'+row('s-mode','Colour mode','Follow your device or choose a fixed mode. Your theme is kept.','dark night light system theme mode',sel_('s-mode',[['system','System'],['light','Light'],['dark','Dark']],P.mode))+
   '<div class="setting" data-setting data-keywords="theme gallery palette colours '+esc(allThemes().map(t=>t.name).join(' '))+'"><span class="setting-label" id="thl">Theme</span><p class="setting-help">Choose from '+allThemes().length+' themes. A theme adapts to the mode you picked.</p><div class="rowf"><input id="thq" type="search" placeholder="Search themes" aria-label="Search themes">'+sel_('thf',FAMS,thf)+'<span class="mut" id="thcount"></span></div><div id="thgrid" role="group" aria-labelledby="thl"></div></div>'+
   '<div class="setting" data-setting data-keywords="accent colour color highlight custom"><span class="setting-label">Accent colour</span><p class="setting-help">Buttons, links, focus rings and selection use this colour.</p><div class="rowf" id="accsw">'+ACC.map(a=>'<button type="button" class="sw" data-c="'+a[1]+'" style="background:'+a[1]+'" aria-label="'+a[0]+'" title="'+a[0]+'" aria-pressed="false"></button>').join('')+'</div><div class="rowf" style="margin-top:8px"><label>Custom <input type="color" id="acc-c" value="#2563eb"></label><button type="button" id="acc-r">Use theme accent</button></div></div>'+
@@ -445,10 +556,10 @@ function buildPanels(){const hc=(a,b)=>'<div class="cbg">'+'</div>';
   row('s-mot','Motion','Reduce or turn off panel animations.','animation reduced motion',sel_('s-mot',[['system','System'],['reduced','Reduced'],['off','Off']],P.motion))+
   '<div class="setting" data-setting data-keywords="custom theme builder create colours background surface text"><span class="setting-label">Custom theme builder</span><p class="setting-help">Create your own theme. It appears in the Custom filter above.</p><div class="cbg"><label>Name<input id="cb-n" type="text" value="My theme"></label><label>Base mode'+sel_('cb-m',[['l','Light'],['d','Dark']],'l')+'</label><label>Background<input type="color" id="cb-bg" value="#f6f7fb"></label><label>Surface<input type="color" id="cb-s" value="#ffffff"></label><label>Text<input type="color" id="cb-t" value="#202432"></label><label>Accent<input type="color" id="cb-a" value="#536dfe"></label></div><p id="cb-w" class="warnm" role="status"></p><div class="rowf"><button type="button" class="p" id="cb-save">Save theme</button><button type="button" id="cb-new">New</button></div><div id="cbl" style="margin-top:8px"></div></div>',
  editor:'<h3>Editor</h3>'+row('s-ind','Indent size','Used by Pretty print and the Tab key in the file editor.','indent spaces tabs width format',sel_('s-ind',[['2','2 spaces'],['4','4 spaces'],['tab','Tab character']],P.indent))+row('s-wrap','Word wrap','Wrap long lines in the editor instead of scrolling sideways.','wrap line long editor',chk('s-wrap',P.wrap,'Wrap long lines'))+row('s-fsave','Pretty print on save','Formats JSON, JavaScript, CSS and HTML each time you save. Turn off to save exactly what you typed.','format save pretty print beautify',chk('s-fsave',P.fmtSave,'Pretty print when saving'))+row('s-tabk','Tab key inserts indentation','When off, Tab moves keyboard focus out of the editor as usual.','tab key focus accessibility keyboard indent',chk('s-tabk',P.tabKey,'Tab key indents')),
- security:'<h3>Security</h3>'+'<div class="setting" data-setting data-keywords="encryption passphrase password lock unlock vault"><span class="setting-label">Encryption</span><p class="setting-help" id="vstat"></p><div class="rowf"><button type="button" id="v-btn"></button></div></div>'+
+ security:'<h3>Security</h3>'+'<div class="setting" data-setting data-keywords="encryption passphrase password change lock unlock vault"><span class="setting-label">Encryption</span><p class="setting-help" id="vstat"></p><div class="rowf"><button type="button" id="v-btn"></button><button type="button" id="v-chg">Change passphrase</button></div></div>'+
   row('s-enc','Encrypt new uploads','Encrypts file contents and file names in your browser before upload. Drive only sees random bytes and a random file name.','encrypt aes upload privacy default',chk('s-enc',P.encDefault,'Encrypt uploads by default'))+
-  '<div class="setting" data-setting data-keywords="how encryption works aes gcm pbkdf2 recover forgot"><span class="setting-label">How it works</span><p class="setting-help">A key is derived from your passphrase (PBKDF2, 600,000 rounds) and never stored. Contents use AES-256-GCM in 4 MB chunks. Names and folders are sealed inside each file’s description. Forget the passphrase and the files are gone for good. Unencrypted files stay readable in Drive.</p></div>',
- accounts:'<h3>Accounts</h3>'+row('s-cid','Google client ID','The OAuth client ID you create once in Google Cloud. It is stored in this browser only.','client id oauth google cloud',
+  '<div class="setting" data-setting data-keywords="how encryption works aes gcm pbkdf2 recover forgot"><span class="setting-label">How it works</span><p class="setting-help">Your passphrase (PBKDF2, 600,000 rounds) protects a random file key, so you can change the passphrase without re-encrypting files. The passphrase is never stored. Contents use AES-256-GCM in 4 MB chunks. Names and folders are sealed inside each file’s description. Forget the passphrase and the files are gone for good. Unencrypted files stay readable in Drive.</p></div>',
+ accounts:'<h3>Accounts</h3>'+row('s-ren','Renew sign-in automatically','Renews each Google sign-in before it expires. If your browser blocks the pop-up, click anywhere in the app and it renews then.','sign in session expire reconnect token renew refresh automatic',chk('s-ren',P.autoRenew,'Renew automatically'))+row('s-cid','Google client ID','The OAuth client ID you create once in Google Cloud. It is stored in this browser only.','client id oauth google cloud',
   '<div class="rowf"><input id="s-cid" type="text" value="'+esc(cid)+'" placeholder="…apps.googleusercontent.com" style="flex:1;min-width:200px"><button type="button" id="cid-save">Save ID</button></div>')+
   '<div class="setting" data-setting data-keywords="add connect google account sign in"><span class="setting-label">Add a Google account</span><p class="setting-help">Opens Google’s account picker. Repeat for each account in the pool.</p><button type="button" class="p" id="acc-add">Add Google account</button></div>'+
   '<div class="setting" data-setting data-keywords="setup steps google cloud console project drive api consent audience publish test users origin"><span class="setting-label">Google setup steps (one time, free)</span><p class="setting-help" id="origin"></p><ol><li>Open <a href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud Console</a> and create a new project.</li><li>In <b>APIs and Services, Library</b>, enable <b>Google Drive API</b>.</li><li>In <b>Google Auth Platform</b>, choose <b>Get started</b>, enter an app name and your email, and choose <b>External</b>.</li><li>In <b>Clients</b>, create a <b>Web application</b> client. Add <code id="orig"></code> under <b>Authorized JavaScript origins</b>. Leave redirect URIs empty.</li><li>Copy the client ID into the box above and press Save ID.</li><li>Under <b>Audience</b>, press <b>Publish app</b>, or add each Gmail address as a test user.</li><li>Press <b>Add Google account</b> and tick the Drive permission box on Google’s screen.</li></ol></div>',
@@ -462,7 +573,7 @@ function initSettings(){const pn=buildPanels();$('#snav').innerHTML=CATS.map(c=>
  gallery();accSel();cbList();cbWarn();$('#s-build').textContent=buildText();
  const o=location.origin;if(location.protocol==='file:'||o==='null')$('#origin').innerHTML='<b>This page was opened as a file, and Google blocks sign-in from files.</b> Run <code>python3 -m http.server 8000</code> in this folder and open <code>http://localhost:8000</code>.';else $('#orig').textContent=o;
  const S=$('#settings'),on=(id,ev,fn)=>$('#'+id).addEventListener(ev,fn),pref=(k,v)=>{P[k]=v;savePrefs()};
- on('s-del','change',e=>pref('confirmDel',e.target.checked));
+ on('s-del','change',e=>pref('confirmDel',e.target.checked));on('s-str','change',e=>pref('stream',e.target.checked));on('s-ren','change',e=>pref('autoRenew',e.target.checked));
  on('s-ind','change',e=>{pref('indent',e.target.value);applyEdPrefs()});on('s-wrap','change',e=>{pref('wrap',e.target.checked);applyEdPrefs()});on('s-fsave','change',e=>pref('fmtSave',e.target.checked));on('s-tabk','change',e=>pref('tabKey',e.target.checked));on('s-acct','change',e=>{pref('showAcct',e.target.checked);renderList()});
  on('s-mode','change',e=>{pref('mode',e.target.value);applyAppearance();gallery();accSel()});
  on('s-den','change',e=>{pref('density',e.target.value);applyAppearance()});on('s-rad','change',e=>{pref('radius',e.target.value);applyAppearance()});on('s-fnt','change',e=>{pref('font',e.target.value);applyAppearance()});on('s-mot','change',e=>{pref('motion',e.target.value);applyAppearance()});
@@ -474,7 +585,7 @@ function initSettings(){const pn=buildPanels();$('#snav').innerHTML=CATS.map(c=>
  on('cbl','click',e=>{const b=e.target.closest('[data-cb]');if(!b)return;const t=C.find(x=>x.id===b.dataset.id);if(!t)return;
   if(b.dataset.cb==='edit'||b.dataset.cb==='dup'){editId=b.dataset.cb==='edit'?t.id:null;$('#cb-n').value=t.name+(b.dataset.cb==='dup'?' copy':'');$('#cb-m').value=t.mode;$('#cb-bg').value=t.bg;$('#cb-s').value=t.surface;$('#cb-t').value=t.text;$('#cb-a').value=t.accent;cbWarn()}
   else dlg({title:'Delete theme?',msg:esc(t.name),ok:'Delete',danger:true}).then(r=>{if(r){C=C.filter(x=>x.id!==t.id);LS('cs_themes',C);if(P.theme===t.id)pref('theme','classic-light');applyAppearance();gallery();cbList()}})});
- on('v-btn','click',()=>KEY?lockNow():askUnlock());on('s-enc','change',e=>{pref('encDefault',e.target.checked);if(e.target.checked&&!KEY)askUnlock().then(o=>{if(!o){pref('encDefault',false);e.target.checked=false}});renderStatus()});
+ on('v-btn','click',()=>KEY?lockNow():askUnlock());on('v-chg','click',changePass);on('s-enc','change',e=>{pref('encDefault',e.target.checked);if(e.target.checked&&!KEY)askUnlock().then(o=>{if(!o){pref('encDefault',false);e.target.checked=false}});renderStatus()});
  on('cid-save','click',()=>{cid=$('#s-cid').value.trim();LS('cs_cid',cid);toast('Client ID saved');render()});on('acc-add','click',()=>connect());
  on('d-exp','click',()=>{const b=new Blob([JSON.stringify({prefs:P,themes:C},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gdrive-settings.json';a.click()});
  on('d-imp','change',async e=>{try{const j=JSON.parse(await e.target.files[0].text()),bad=[];for(const k in j.prefs||{})if(k in P&&typeof j.prefs[k]===typeof P[k])P[k]=j.prefs[k];else if(k in P&&P[k]===null&&(j.prefs[k]===null||/^#[0-9a-f]{6}$/i.test(j.prefs[k])))P[k]=j.prefs[k];
