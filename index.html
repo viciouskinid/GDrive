@@ -179,7 +179,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
 <script>
 /* BUILD STAMP: on EVERY code change set BUILD_STAMP to the current local time (YYYY-MM-DD HH:MM:SS).
    If no clock is available set BUILD_STAMP = 'unknown' and increment BUILD_VERSION; with a clock set BUILD_VERSION = null. */
-const BUILD_STAMP   = '2026-12-15 11:12:14'; // BUILD_STAMP
+const BUILD_STAMP   = '2026-12-15 17:12:18'; // BUILD_STAMP
 const BUILD_VERSION = null;                  // BUILD_VERSION
 const BUILD_NOTE    = 'AI had no clock access — version bumped.';
 </script>
@@ -640,7 +640,7 @@ function renderStatus(){let T=0,U=0;accts.forEach(a=>{T+=a.limit||0;U+=a.usage||
  renderEnc();updateVaultUI()}
 function welcome(){const s=[[!!cid,'Add your Google client ID','setup','Open setup'],[accts.length>0,'Connect a Google account','connect','Add account'],[files.length>0,'Upload your first file','upload','Upload']];
  return'<div class="wl"><b>Welcome</b><p class="mut">Pool the free storage of several Google accounts. Three steps to start. Tip: drop files anywhere to upload, or press Ctrl+K to search.</p><ol>'+s.map(x=>'<li class="'+(x[0]?'done':'')+'">'+x[1]+(x[0]?' ✓':' <button data-act="'+x[2]+'">'+x[3]+'</button>')+'</li>').join('')+'</ol></div>'}
-function renderSide(){const el=$('#sidein'),sec=P.section;$$('#rail [data-sec]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.sec===sec&&P.sideOpen)));
+function renderSide(){const el=$('#sidein'),sec=P.section;$$('#rail [data-sec]').forEach(b=>{const on=b.dataset.sec===sec&&P.sideOpen,nm=b.getAttribute('aria-label');b.setAttribute('aria-current',String(on));b.setAttribute('aria-expanded',String(on));b.dataset.tip=on?nm+' \u00b7 click to collapse panel':nm});
  $('#side').classList.toggle('closed',!P.sideOpen);$('#hs').hidden=!P.sideOpen||innerWidth<=700;
  if(sec==='files'){const ds=dirsOf();el.innerHTML='<div class="sh"><h2>Files</h2><span class="badge" title="'+files.length+' files in '+ds.length+' folders">'+files.length+'</span></div>'+(files.length?'':welcome())+
   '<div role="tree"><button class="tr'+(cwd==='/'?' on':'')+'" data-go="/">📁 <span>All files</span></button>'+ds.map(d=>'<button class="tr'+(cwd===d?' on':'')+'" data-go="'+esc(d)+'" style="padding-left:'+(12+14*(d.split('/').length-2))+'px">📁 <span>'+esc(d.split('/').pop())+'</span><small class="mut">'+files.filter(f=>f.dir===d).length+'</small></button>').join('')+'</div>'}
