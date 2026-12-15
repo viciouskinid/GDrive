@@ -80,6 +80,11 @@ html.m-reduced .build-new{animation:none}
 @media(hover:hover){#rail button[data-tip]:hover::after{opacity:1;visibility:visible;transition:opacity var(--dur) .25s,visibility 0s linear .25s}}
 #rail.notip button[data-tip]::after{opacity:0!important;visibility:hidden!important}
 @media(max-width:700px){#rail button[data-tip]::after{left:50%;top:auto;bottom:calc(100% + 10px);transform:translateX(-50%)}}
+#mainarea{container:main/inline-size}#side{container:side/inline-size}
+#newdir,#bulk button,#vbar button,.ac .rowf button{display:inline-flex;align-items:center;gap:6px}.tx,.vl{white-space:nowrap}
+@container main (max-width:1000px){#vbar .vl{display:none}}
+@container main (max-width:760px){.tools .tx,#bulk .tx{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.tools button,.tools .btn,#bulk button{padding:6px 10px}#bulk{gap:6px}}
+@container side (max-width:300px){#sidein .ac .tx{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .cb{width:18px;height:18px;margin:0;flex:none;accent-color:var(--ac)}.cbs{width:18px;flex:none}#bulk{background:var(--sel)}
 .empty{padding:48px 16px;text-align:center;color:var(--mut)}
 #bottom{height:var(--bot-h);overflow:auto;background:var(--surface);transition:height var(--dur);flex:none}
@@ -138,8 +143,8 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
  <aside id="side" aria-label="Side panel"><div id="sidein"></div></aside>
  <div id="hs" class="hdl x" role="separator" aria-orientation="vertical" aria-label="Resize side panel" tabindex="0"></div>
  <main id="mainarea">
-  <div class="tools"><div id="crumbs"></div><button type="button" id="encsw" class="sw2" role="switch" aria-checked="false" data-enc="toggle" title="Encrypt file contents and names before uploading"><span class="trk"><i></i></span><span>Encrypt uploads</span></button>
-   <button id="newdir">New folder</button><label class="btn">Upload folder<input type="file" id="dirfile" webkitdirectory multiple hidden></label><label class="btn p">Upload<input type="file" id="file" multiple hidden></label></div>
+  <div class="tools"><div id="crumbs"></div><button type="button" id="encsw" class="sw2" role="switch" aria-checked="false" aria-label="Encrypt uploads" data-enc="toggle" title="Encrypt file contents and names before uploading"><span class="trk"><i></i></span><span class="tx">Encrypt uploads</span></button>
+   <button id="newdir" title="New folder"><span aria-hidden="true">📁</span><span class="tx">New folder</span></button><label class="btn" title="Upload a folder"><span aria-hidden="true">🗂️</span><span class="tx">Upload folder</span><input type="file" id="dirfile" webkitdirectory multiple hidden></label><label class="btn p" title="Upload files"><span aria-hidden="true">⬆️</span><span class="tx">Upload</span><input type="file" id="file" multiple hidden></label></div>
   <div id="vbar" class="tools"></div>
   <div id="bulk" class="tools" hidden aria-live="polite"></div>
   <div id="listwrap"><div id="list" role="listbox" aria-label="Files"></div></div>
@@ -174,7 +179,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--surface);c
 <script>
 /* BUILD STAMP: on EVERY code change set BUILD_STAMP to the current local time (YYYY-MM-DD HH:MM:SS).
    If no clock is available set BUILD_STAMP = 'unknown' and increment BUILD_VERSION; with a clock set BUILD_VERSION = null. */
-const BUILD_STAMP   = '2026-12-15 06:18:06'; // BUILD_STAMP
+const BUILD_STAMP   = '2026-12-15 11:12:14'; // BUILD_STAMP
 const BUILD_VERSION = null;                  // BUILD_VERSION
 const BUILD_NOTE    = 'AI had no clock access — version bumped.';
 </script>
@@ -499,7 +504,7 @@ async function rm(f){if(P.confirmDel){const r=await dlg({title:'Delete file?',ms
 const selAll=()=>{$$('#list [data-id]').forEach(r=>SS.add(r.dataset.id));if(SS.size===1)sel=[...SS][0];render()};
 const clearSel=()=>{SS.clear();sel=null;render()};
 function renderBulk(){const el=$('#bulk'),fl=[...SS].map(fileOf).filter(Boolean);el.hidden=!fl.length;
- el.innerHTML=fl.length?'<b>'+fl.length+' selected</b><span class="mut">'+fmt(fl.reduce((s,f)=>s+f.osize,0))+'</span><span class="grow"></span><button data-b="all">Select all</button><button data-b="zip">Zip</button><button data-b="mv">Move</button><button class="dng" data-b="rm">Delete</button><button data-b="clr">Clear</button>':''}
+ el.innerHTML=fl.length?'<b>'+fl.length+' selected</b><span class="mut">'+fmt(fl.reduce((s,f)=>s+f.osize,0))+'</span><span class="grow"></span><button data-b="all" title="Select all"><span aria-hidden="true">☑</span><span class="tx">Select all</span></button><button data-b="zip" title="Download as zip"><span aria-hidden="true">⇩</span><span class="tx">Zip</span></button><button data-b="mv" title="Move to a folder"><span aria-hidden="true">➜</span><span class="tx">Move</span></button><button class="dng" data-b="rm" title="Delete selected"><span aria-hidden="true">🗑</span><span class="tx">Delete</span></button><button data-b="clr" title="Clear selection"><span aria-hidden="true">✕</span><span class="tx">Clear</span></button>':''}
 async function bulkDelete(){const fl=[...SS].map(fileOf).filter(Boolean);if(!fl.length)return;
  const r=await dlg({title:'Delete '+fl.length+' file'+(fl.length>1?'s':'')+'?',msg:'They will be permanently deleted from Google Drive ('+fmt(fl.reduce((s,f)=>s+f.osize,0))+'). This cannot be undone.'+(fl.length<=6?'<br><br>'+fl.map(f=>esc(f.name)).join('<br>'):''),ok:'Delete '+fl.length,danger:true});if(!r)return;
  let n=0;const bad=[];for(const f of fl){toast('Deleting '+(n+bad.length+1)+' of '+fl.length+'…');
@@ -640,7 +645,7 @@ function renderSide(){const el=$('#sidein'),sec=P.section;$$('#rail [data-sec]')
  if(sec==='files'){const ds=dirsOf();el.innerHTML='<div class="sh"><h2>Files</h2><span class="badge" title="'+files.length+' files in '+ds.length+' folders">'+files.length+'</span></div>'+(files.length?'':welcome())+
   '<div role="tree"><button class="tr'+(cwd==='/'?' on':'')+'" data-go="/">📁 <span>All files</span></button>'+ds.map(d=>'<button class="tr'+(cwd===d?' on':'')+'" data-go="'+esc(d)+'" style="padding-left:'+(12+14*(d.split('/').length-2))+'px">📁 <span>'+esc(d.split('/').pop())+'</span><small class="mut">'+files.filter(f=>f.dir===d).length+'</small></button>').join('')+'</div>'}
  else if(sec==='tools'){el.innerHTML='<div class="sh"><h2>Tools</h2></div>'+[['dup','Find duplicates','Lists files that exist more than once so you can delete the extra copies.'],['verify','Check integrity','Reads your files and confirms they are intact. Encrypted files use their built-in tamper check.'],['reb','Rebalance accounts','Moves files from nearly full accounts to emptier ones.']].map(t=>'<div class="ac"><b>'+t[1]+'</b><p class="mut" style="margin:4px 0 8px">'+t[2]+'</p><button data-act="'+t[0]+'">'+t[1]+'…</button></div>').join('')}
- else{el.innerHTML='<div class="sh"><h2>Accounts</h2><span class="badge">'+accts.length+'</span></div>'+accts.map(a=>'<div class="ac"><b>'+esc(a.email)+'</b>'+(nearFull(a)?' <span class="chip warnm">Almost full</span>':'')+'<div class="bar"><i style="width:'+(a.limit?a.usage/a.limit*100:0)+'%"></i></div><small class="mut">'+fmt(a.usage||0)+' of '+fmt(a.limit||INF)+'</small><div class="rowf" style="margin-top:6px">'+(ok(a)?'<span class="chip">✓ Connected</span>':'<button data-act="reconnect" data-e="'+esc(a.email)+'">Reconnect</button>')+''+(accts.length>1?'<button data-act="up" data-e="'+esc(a.email)+'" aria-label="Move up" title="Move up (upload order)">↑</button><button data-act="down" data-e="'+esc(a.email)+'" aria-label="Move down" title="Move down">↓</button>':'')+'<button class="dng" data-act="remove" data-e="'+esc(a.email)+'">Remove</button></div></div>').join('')+
+ else{el.innerHTML='<div class="sh"><h2>Accounts</h2><span class="badge">'+accts.length+'</span></div>'+accts.map(a=>'<div class="ac"><b>'+esc(a.email)+'</b>'+(nearFull(a)?' <span class="chip warnm">Almost full</span>':'')+'<div class="bar"><i style="width:'+(a.limit?a.usage/a.limit*100:0)+'%"></i></div><small class="mut">'+fmt(a.usage||0)+' of '+fmt(a.limit||INF)+'</small><div class="rowf" style="margin-top:6px">'+(ok(a)?'<span class="chip">✓ Connected</span>':'<button data-act="reconnect" data-e="'+esc(a.email)+'" title="Reconnect"><span aria-hidden="true">⟳</span><span class="tx">Reconnect</span></button>')+''+(accts.length>1?'<button data-act="up" data-e="'+esc(a.email)+'" aria-label="Move up" title="Move up (upload order)">↑</button><button data-act="down" data-e="'+esc(a.email)+'" aria-label="Move down" title="Move down">↓</button>':'')+'<button class="dng" data-act="remove" data-e="'+esc(a.email)+'" title="Remove account"><span aria-hidden="true">🗑</span><span class="tx">Remove</span></button></div></div>').join('')+
   '<div class="ac"><button class="p" data-act="connect">Add Google account</button></div><div class="ac">'+encCard()+'</div>'}}
 const KINDS={img:'png jpg jpeg gif webp bmp svg avif ico heic tif tiff',vid:'mp4 webm mov m4v ogv mkv avi',aud:'mp3 wav ogg m4a flac aac',doc:'pdf doc docx xls xlsx ppt pptx txt md csv rtf odt ods odp json xml html',arc:'zip rar 7z tar gz tgz bz2'};
 const kindOf=f=>{if(f.locked)return'other';const e=ext(f.name);for(const k in KINDS)if(KINDS[k].split(' ').includes(e))return k;return'other'};
@@ -651,12 +656,12 @@ const cmp=()=>{const f=SORTS[P.sortKey]||SORTS.name,d=P.sortDir==='desc'?-1:1;re
 let vbarSig='';
 function renderVbar(){const sig=JSON.stringify([P.sortKey,P.sortDir,P.view,FL,accts.map(a=>a.email)]);if(sig===vbarSig)return;vbarSig=sig;const el=$('#vbar'),af=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id||document.activeElement.dataset.view:null;
  const opt=(v,t,c)=>'<option value="'+esc(v)+'"'+(v===c?' selected':'')+'>'+esc(t)+'</option>';
- el.innerHTML='<label class="vf">Sort <select id="v-sort" aria-label="Sort by">'+[['name','Name'],['size','Size'],['date','Date modified'],['type','Type']].map(o=>opt(o[0],o[1],P.sortKey)).join('')+'</select></label>'+
+ el.innerHTML='<label class="vf"><span class="vl">Sort</span><select id="v-sort" aria-label="Sort by">'+[['name','Name'],['size','Size'],['date','Date modified'],['type','Type']].map(o=>opt(o[0],o[1],P.sortKey)).join('')+'</select></label>'+
  '<button type="button" id="v-dir" aria-label="Sort direction: '+(P.sortDir==='asc'?'ascending':'descending')+'" title="Toggle sort direction">'+(P.sortDir==='asc'?'↑':'↓')+'</button>'+
- '<label class="vf">Type <select id="v-type" aria-label="Filter by type">'+[['all','All types'],['img','Images'],['vid','Video'],['aud','Audio'],['doc','Documents'],['arc','Archives'],['other','Other']].map(o=>opt(o[0],o[1],FL.type)).join('')+'</select></label>'+
- (accts.length>1?'<label class="vf">Account <select id="v-acct" aria-label="Filter by account">'+opt('all','All accounts',FL.acct)+accts.map(a=>opt(a.email,a.email,FL.acct)).join('')+'</select></label>':'')+
- '<label class="vf">Protection <select id="v-prot" aria-label="Filter by protection">'+[['all','All'],['enc','Encrypted'],['plain','Not encrypted']].map(o=>opt(o[0],o[1],FL.prot)).join('')+'</select></label>'+(filtersOn()?'<button type="button" id="v-clr">Clear filters</button>':'')+
- '<span class="grow"></span><div class="seg" role="group" aria-label="View"><button type="button" data-view="list" aria-pressed="'+(P.view==='list')+'">☰ List</button><button type="button" data-view="grid" aria-pressed="'+(P.view==='grid')+'">▦ Grid</button></div>';
+ '<label class="vf"><span class="vl">Type</span><select id="v-type" aria-label="Filter by type">'+[['all','All types'],['img','Images'],['vid','Video'],['aud','Audio'],['doc','Documents'],['arc','Archives'],['other','Other']].map(o=>opt(o[0],o[1],FL.type)).join('')+'</select></label>'+
+ (accts.length>1?'<label class="vf"><span class="vl">Account</span><select id="v-acct" aria-label="Filter by account">'+opt('all','All accounts',FL.acct)+accts.map(a=>opt(a.email,a.email,FL.acct)).join('')+'</select></label>':'')+
+ '<label class="vf"><span class="vl">Protection</span><select id="v-prot" aria-label="Filter by protection">'+[['all','All'],['enc','Encrypted'],['plain','Not encrypted']].map(o=>opt(o[0],o[1],FL.prot)).join('')+'</select></label>'+(filtersOn()?'<button type="button" id="v-clr" title="Clear filters"><span aria-hidden="true">✕</span><span class="tx">Clear filters</span></button>':'')+
+ '<span class="grow"></span><div class="seg" role="group" aria-label="View"><button type="button" data-view="list" aria-pressed="'+(P.view==='list')+'" title="List view"><span aria-hidden="true">☰</span><span class="tx">List</span></button><button type="button" data-view="grid" aria-pressed="'+(P.view==='grid')+'" title="Grid view"><span aria-hidden="true">▦</span><span class="tx">Grid</span></button></div>';
  if(af){const n=af.startsWith('v-')?$('#'+af,el):$('[data-view="'+af+'"]',el);if(n)n.focus()}}
 const THUMB=new Map(),thumbQ=[];let thRun=0,thObs=null;
 function clearThumbs(){THUMB.forEach(u=>u&&URL.revokeObjectURL(u));THUMB.clear();thumbQ.length=0}
